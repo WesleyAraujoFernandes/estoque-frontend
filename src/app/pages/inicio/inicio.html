@@ -1,0 +1,58 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold text-slate-900">{{ saudacao() }}, {{ primeiroNome() }}!</h1>
+    <p class="mt-1 text-sm text-slate-500">Veja o resumo do seu estoque hoje.</p>
+  </div>
+  <button
+    type="button"
+    (click)="carregar()"
+    [disabled]="carregando()"
+    class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+  >
+    Atualizar
+  </button>
+</div>
+
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+    {{ msg }}
+  </div>
+}
+
+<section class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  @if (carregando() && !resumo()) {
+    @for (i of [1, 2, 3, 4]; track i) {
+      <div class="h-28 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+    }
+  } @else if (resumo(); as r) {
+    <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm font-medium text-slate-500">Produtos ativos</p>
+      <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.totalProdutosAtivos | number }}</p>
+    </article>
+
+    <article
+      class="rounded-xl border bg-white p-5 shadow-sm"
+      [class]="r.produtosAbaixoDoMinimo > 0 ? 'border-amber-300' : 'border-slate-200'"
+    >
+      <p class="text-sm font-medium text-slate-500">Abaixo do mínimo</p>
+      <p
+        class="mt-2 text-3xl font-semibold"
+        [class]="r.produtosAbaixoDoMinimo > 0 ? 'text-amber-600' : 'text-slate-900'"
+      >
+        {{ r.produtosAbaixoDoMinimo | number }}
+      </p>
+    </article>
+
+    <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm font-medium text-slate-500">Valor em estoque</p>
+      <p class="mt-2 text-3xl font-semibold text-slate-900">
+        {{ r.valorTotalEmEstoque | currency: 'BRL' : 'symbol' : '1.2-2' }}
+      </p>
+    </article>
+
+    <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <p class="text-sm font-medium text-slate-500">Movimentações hoje</p>
+      <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.movimentacoesHoje | number }}</p>
+    </article>
+  }
+</section>

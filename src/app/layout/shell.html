@@ -1,0 +1,102 @@
+<div class="min-h-screen lg:pl-64">
+  <!-- Fundo escuro da gaveta no celular -->
+  @if (lateralAberta()) {
+    <div class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" (click)="lateralAberta.set(false)"></div>
+  }
+
+  <!-- Menu lateral -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-300 transition-transform lg:translate-x-0"
+    [class.-translate-x-full]="!lateralAberta()"
+  >
+    <a routerLink="/inicio" class="flex h-16 shrink-0 items-center gap-2 px-6">
+      <span class="grid h-8 w-8 place-items-center rounded-md bg-emerald-500 text-sm font-bold text-slate-900">S</span>
+      <span class="font-semibold tracking-tight text-white">StockOnYou</span>
+    </a>
+
+    <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Menu principal">
+      @for (secao of secoes(); track $index) {
+        <div>
+          @if (secao.titulo) {
+            <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ secao.titulo }}</p>
+          }
+          <ul class="space-y-1">
+            @for (item of secao.itens; track item.rota) {
+              <li>
+                <a
+                  [routerLink]="item.rota"
+                  routerLinkActive="bg-slate-800 text-white"
+                  class="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium hover:bg-slate-800 hover:text-white"
+                >
+                  <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="item.icone" />
+                  </svg>
+                  {{ item.rotulo }}
+                </a>
+              </li>
+            } @empty {
+              <li class="px-3 py-2 text-sm italic text-slate-500">{{ secao.vazio }}</li>
+            }
+          </ul>
+        </div>
+      }
+    </nav>
+  </aside>
+
+  <!-- Barra superior -->
+  <header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
+    <div class="flex h-16 items-center justify-between px-4 sm:px-6">
+      <button
+        type="button"
+        class="rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+        (click)="lateralAberta.set(true)"
+        aria-label="Abrir menu"
+      >
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+        </svg>
+      </button>
+      <span class="hidden lg:block"></span>
+
+      @if (usuario(); as u) {
+        <div class="relative" data-menu-usuario (keydown.escape)="menuAberto.set(false)">
+          <button
+            type="button"
+            (click)="menuAberto.set(!menuAberto())"
+            class="flex items-center gap-3 rounded-md px-2 py-1 hover:bg-slate-50"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuAberto()"
+          >
+            <span class="hidden text-right sm:block">
+              <span class="block text-sm font-medium text-slate-900">{{ u.nome }}</span>
+              <span class="block text-xs text-slate-500">{{ perfil() }}</span>
+            </span>
+            <span class="grid h-9 w-9 place-items-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700">
+              {{ iniciais() }}
+            </span>
+            <svg class="h-4 w-4 text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </button>
+
+          @if (menuAberto()) {
+            <div role="menu" class="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              <div class="border-b border-slate-100 px-4 py-2">
+                <p class="truncate text-sm font-medium text-slate-900">{{ u.nome }}</p>
+                <p class="truncate text-xs text-slate-500">{{ u.email }}</p>
+              </div>
+              <a role="menuitem" routerLink="/conta/senha" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Alterar senha</a>
+              <button role="menuitem" type="button" (click)="sair()" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
+                Sair
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <router-outlet />
+  </main>
+</div>

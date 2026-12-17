@@ -1,0 +1,109 @@
+<main class="min-h-screen grid lg:grid-cols-2">
+  <!-- Lado de marca (some em telas pequenas) -->
+  <section class="hidden lg:flex flex-col justify-between bg-slate-900 p-12 text-slate-100">
+    <div class="flex items-center gap-3">
+      <span class="grid h-10 w-10 place-items-center rounded-lg bg-emerald-500 font-bold text-slate-900">S</span>
+      <span class="text-xl font-semibold tracking-tight">StockOnYou</span>
+    </div>
+    <div>
+      <h1 class="text-3xl font-semibold leading-tight">Seu estoque sob controle,<br />do cadastro à movimentação.</h1>
+      <p class="mt-4 max-w-md text-slate-400">
+        Acompanhe produtos, fornecedores e movimentações em um só lugar.
+      </p>
+    </div>
+    <p class="text-sm text-slate-500">© StockOnYou</p>
+  </section>
+
+  <!-- Formulário -->
+  <section class="flex items-center justify-center p-6 sm:p-12">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 flex items-center gap-3 lg:hidden">
+        <span class="grid h-10 w-10 place-items-center rounded-lg bg-emerald-500 font-bold text-slate-900">S</span>
+        <span class="text-xl font-semibold tracking-tight">StockOnYou</span>
+      </div>
+
+      <h2 class="text-2xl font-semibold text-slate-900">Entrar</h2>
+      <p class="mt-1 text-sm text-slate-500">Use seu e-mail e senha de acesso.</p>
+
+      @if (senhaRedefinida() && !erro()) {
+        <div class="mt-6 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+          Senha alterada com sucesso. Entre com a nova senha.
+        </div>
+      }
+
+      @if (expirou() && !erro()) {
+        <div class="mt-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800" role="status">
+          Sua sessão expirou. Faça login novamente.
+        </div>
+      }
+
+      @if (erro(); as msg) {
+        <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {{ msg }}
+        </div>
+      }
+
+      <form class="mt-6 space-y-5" [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+        <div>
+          <label for="email" class="block text-sm font-medium text-slate-700">E-mail</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            autofocus
+            placeholder="voce@empresa.com"
+            class="mt-1 block w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:ring-2"
+            [class]="invalido('email') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-200'"
+          />
+          @if (invalido('email')) {
+            <p class="mt-1 text-xs text-red-600">
+              {{ form.controls.email.hasError('required') ? 'Informe o e-mail.' : 'E-mail inválido.' }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between">
+            <label for="senha" class="block text-sm font-medium text-slate-700">Senha</label>
+            <a routerLink="/esqueci-senha" class="text-sm font-medium text-emerald-700 hover:text-emerald-900">Esqueci minha senha</a>
+          </div>
+          <div class="relative mt-1">
+            <input
+              id="senha"
+              [type]="mostrarSenha() ? 'text' : 'password'"
+              formControlName="senha"
+              autocomplete="current-password"
+              class="block w-full rounded-md border bg-white px-3 py-2 pr-16 text-sm shadow-sm outline-none transition focus:ring-2"
+              [class]="invalido('senha') ? 'border-red-400 focus:border-red-500 focus:ring-red-200' : 'border-slate-300 focus:border-emerald-500 focus:ring-emerald-200'"
+            />
+            <button
+              type="button"
+              (click)="mostrarSenha.set(!mostrarSenha())"
+              class="absolute inset-y-0 right-0 px-3 text-xs font-medium text-slate-500 hover:text-slate-800"
+              [attr.aria-label]="mostrarSenha() ? 'Ocultar senha' : 'Mostrar senha'"
+            >
+              {{ mostrarSenha() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+          @if (invalido('senha')) {
+            <p class="mt-1 text-xs text-red-600">Informe a senha.</p>
+          }
+        </div>
+
+        <button
+          type="submit"
+          [disabled]="enviando()"
+          class="flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          @if (enviando()) {
+            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>
+            Entrando...
+          } @else {
+            Entrar
+          }
+        </button>
+      </form>
+    </div>
+  </section>
+</main>
