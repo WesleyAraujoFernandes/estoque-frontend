@@ -1,21 +1,31 @@
-import { CurrencyPipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
+import { Comanda, ComandaResumo, ComandasService } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { DashboardResumo } from '../../core/models/dashboard.models';
+import { FechamentoComanda, mensagemComandaFechada } from '../comandas/fechamento-comanda';
 
-/** Tela inicial após o login: saudação + resumo de GET /api/dashboard/resumo. */
+/** De quanto em quanto tempo a lista de comandas abertas se atualiza sozinha. */
+const ATUALIZAR_COMANDAS_MS = 30_000;
+
+/**
+ * Tela inicial após o login: saudação, resumo de GET /api/dashboard/resumo e as comandas
+ * abertas, com pop-up para ver os detalhes e fechar a conta.
+ */
 @Component({
   selector: 'app-inicio',
-  imports: [CurrencyPipe, DecimalPipe],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, FechamentoComanda],
   templateUrl: './inicio.html',
 })
 export class Inicio {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
+  private readonly comandasService = inject(ComandasService);
 
   protected readonly resumo = signal<DashboardResumo | null>(null);
   protected readonly carregando = signal(true);
@@ -27,8 +37,27 @@ export class Inicio {
     return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   });
 
+  // ---------- Comandas abertas ----------
+  protected readonly comandas = signal<ComandaResumo[] | null>(null);
+  protected readonly erroComandas = signal<string | null>(null);
+  protected readonly mensagem = signal<string | null>(null);
+  protected readonly totalAberto = computed(() => (this.comandas() ?? []).reduce((s, c) => s + (c.subtotal ?? 0), 0));
+
+  // ---------- Pop-up ----------
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  protected readonly modo = signal<'detalhes' | 'fechar'>('detalhes');
+  protected readonly selecionada = signal<Comanda | null>(null);
+  protected readonly carregandoComanda = signal(false);
+  protected readonly erroComanda = signal<string | null>(null);
+  protected readonly itensAtivos = computed(() => (this.selecionada()?.itens ?? []).filter((i) => !i.cancelado));
+  private aberto = false;
+
   constructor() {
     this.carregar();
+    const timer = setInterval(() => {
+      if (!this.aberto && document.visibilityState === 'visible') this.carregarComandas();
+    }, ATUALIZAR_COMANDAS_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
   protected carregar(): void {
@@ -44,5 +73,71 @@ export class Inicio {
         this.carregando.set(false);
       },
     });
+    this.carregarComandas();
+  }
+
+  private carregarComandas(): void {
+    this.comandasService.abertas().subscribe({
+      next: (lista) => {
+        this.comandas.set(lista);
+        this.erroComandas.set(null);
+      },
+      error: (e) => this.erroComandas.set(mensagemDeErro(e, 'Não foi possível carregar as comandas abertas.')),
+    });
+  }
+
+  /** Abre o pop-up da comanda, nos detalhes ou direto no fechamento. */
+  protected abrir(resumo: ComandaResumo, modo: 'detalhes' | 'fechar'): void {
+    this.mensagem.set(null);
+    this.modo.set(modo);
+    this.selecionada.set(null);
+    this.erroComanda.set(null);
+    this.aberto = true;
+    this.dialogo().nativeElement.showModal();
+    this.buscar(resumo.id);
+  }
+
+  protected buscar(id: number): void {
+    this.carregandoComanda.set(true);
+    this.comandasService.buscar(id).subscribe({
+      next: (c) => {
+        this.carregandoComanda.set(false);
+        if (c.status !== 'ABERTA') {
+          this.erroComanda.set(`A comanda ${c.numero} já foi ${c.status === 'FECHADA' ? 'fechada' : 'cancelada'} por outra pessoa.`);
+          this.carregarComandas();
+        }
+        this.selecionada.set(c);
+      },
+      error: (e) => {
+        this.carregandoComanda.set(false);
+        this.erroComanda.set(mensagemDeErro(e, 'Não foi possível carregar a comanda.'));
+      },
+    });
+  }
+
+  /** "Mesa 4 · João", só mesa, só cliente ou vazio. */
+  protected identificacao(c: { mesa: string | null; cliente: string | null }): string {
+    return [c.mesa ? `Mesa ${c.mesa}` : null, c.cliente].filter(Boolean).join(' · ');
+  }
+
+  protected fecharPopup(): void {
+    this.dialogo().nativeElement.close();
+  }
+
+  /** Evento "close" do <dialog> (botão, Esc ou clique fora). */
+  protected aoFecharPopup(): void {
+    this.aberto = false;
+    this.selecionada.set(null);
+  }
+
+  /** Clique no fundo escurecido fecha o pop-up. */
+  protected cliqueNoFundo(evento: MouseEvent): void {
+    if (evento.target === this.dialogo().nativeElement) this.fecharPopup();
+  }
+
+  protected aoFecharComanda(fechada: Comanda): void {
+    this.fecharPopup();
+    this.mensagem.set(mensagemComandaFechada(fechada));
+    this.carregar();
   }
 }

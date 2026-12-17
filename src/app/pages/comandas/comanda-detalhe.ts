@@ -8,8 +8,6 @@ import {
   Comanda,
   ComandaItem,
   ComandasService,
-  FORMAS_PAGAMENTO,
-  FormaPagamento,
   ROTULO_FORMA,
   ROTULO_STATUS,
 } from '../../core/comandas/comandas.service';
@@ -17,24 +15,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Produto } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
+import { FechamentoComanda, mensagemComandaFechada } from './fechamento-comanda';
 
 const PAINEL = '/comandas';
-const PREFERENCIA_TAXA = 'stockonyou.comandas.taxaServico';
-
-/** Valores em centavos (inteiros) para não errar arredondamento com ponto flutuante. */
-const emCentavos = (v: number | null | undefined): number => Math.round((Number(v) || 0) * 100);
-const emReais = (c: number): number => c / 100;
-
-interface LinhaPagamento {
-  forma: FormaPagamento;
-  /** Texto digitado (vazio enquanto não preenchido). */
-  valor: number | null;
-}
 
 /** Atendimento de uma comanda (/comandas/:id): lançar itens, fechar ou cancelar. */
 @Component({
   selector: 'app-comanda-detalhe',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, SeletorProduto],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, SeletorProduto, FechamentoComanda],
   templateUrl: './comanda-detalhe.html',
 })
 export class ComandaDetalhe {
@@ -48,7 +36,6 @@ export class ComandaDetalhe {
   private readonly seletor = viewChild(SeletorProduto);
   private readonly campoQuantidade = viewChild<ElementRef<HTMLInputElement>>('campoQuantidade');
 
-  protected readonly formas = FORMAS_PAGAMENTO;
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly rotuloStatus = ROTULO_STATUS;
 
@@ -101,59 +88,6 @@ export class ComandaDetalhe {
 
   // ---------- Fechamento ----------
   protected readonly painel = signal<'resumo' | 'fechar' | 'cancelar'>('resumo');
-  protected readonly taxaServico = signal(localStorage.getItem(PREFERENCIA_TAXA) === '1');
-  protected readonly desconto = signal<number | null>(null);
-  protected readonly pessoas = signal(1);
-  protected readonly pagamentos = signal<LinhaPagamento[]>([]);
-  protected readonly fechando = signal(false);
-  protected readonly erroFechar = signal<string | null>(null);
-  /** O erro de fechamento foi por falta de estoque: mostra atalho para registrar entrada. */
-  protected readonly erroDeEstoque = signal(false);
-
-  private readonly subtotalCentavos = computed(() => emCentavos(this.comanda()?.subtotal));
-  /** 10% do subtotal, arredondado como o backend (meio centavo para cima). */
-  private readonly taxaCentavos = computed(() =>
-    this.taxaServico() ? Math.floor((this.subtotalCentavos() + 5) / 10) : 0,
-  );
-  private readonly descontoCentavos = computed(() => emCentavos(this.desconto()));
-  private readonly totalCentavos = computed(() =>
-    Math.max(0, this.subtotalCentavos() + this.taxaCentavos() - this.descontoCentavos()),
-  );
-  private readonly pagoCentavos = computed(() => this.pagamentos().reduce((s, p) => s + emCentavos(p.valor), 0));
-  private readonly dinheiroCentavos = computed(() =>
-    this.pagamentos().filter((p) => p.forma === 'DINHEIRO').reduce((s, p) => s + emCentavos(p.valor), 0),
-  );
-
-  protected readonly subtotal = computed(() => emReais(this.subtotalCentavos()));
-  protected readonly taxa = computed(() => emReais(this.taxaCentavos()));
-  protected readonly total = computed(() => emReais(this.totalCentavos()));
-  protected readonly restante = computed(() => emReais(Math.max(0, this.totalCentavos() - this.pagoCentavos())));
-  protected readonly troco = computed(() => emReais(Math.max(0, this.pagoCentavos() - this.totalCentavos())));
-  protected readonly porPessoa = computed(() =>
-    this.pessoas() > 1 ? emReais(Math.ceil(this.totalCentavos() / this.pessoas())) : null,
-  );
-
-  protected readonly problemaFechamento = computed<string | null>(() => {
-    if (this.descontoCentavos() < 0) return 'Desconto não pode ser negativo.';
-    if (this.descontoCentavos() > this.subtotalCentavos() + this.taxaCentavos()) {
-      return 'Desconto maior que o valor da comanda.';
-    }
-    if (this.pagamentos().some((p) => emCentavos(p.valor) <= 0)) return 'Preencha o valor de cada pagamento.';
-    if (this.pagoCentavos() < this.totalCentavos()) return null; // mostrado como "Falta"
-    const trocoCentavos = this.pagoCentavos() - this.totalCentavos();
-    if (trocoCentavos > 0 && trocoCentavos > this.dinheiroCentavos()) {
-      return 'Valor acima do total só é aceito em dinheiro (troco).';
-    }
-    return null;
-  });
-
-  protected readonly podeFechar = computed(
-    () =>
-      this.itensAtivos().length > 0 &&
-      !this.problemaFechamento() &&
-      this.pagoCentavos() >= this.totalCentavos() &&
-      !this.fechando(),
-  );
 
   // ---------- Cancelamento ----------
   protected readonly motivoCancelamento = signal('');
@@ -171,7 +105,7 @@ export class ComandaDetalhe {
     this.formItem.controls.quantidade.valueChanges.subscribe((q) => this.quantidadeDigitada.set(Number(q) || 0));
   }
 
-  private carregar(id: number): void {
+  protected carregar(id: number): void {
     this.carregando.set(true);
     this.service.buscar(id).subscribe({
       next: (c) => {
@@ -330,75 +264,11 @@ export class ComandaDetalhe {
   // ---------- Fechamento ----------
 
   protected abrirFechamento(): void {
-    this.erroFechar.set(null);
-    this.erroDeEstoque.set(false);
-    this.desconto.set(null);
-    this.pessoas.set(1);
-    this.pagamentos.set([]);
     this.painel.set('fechar');
   }
 
-  protected alternarTaxa(evento: Event): void {
-    const marcado = (evento.target as HTMLInputElement).checked;
-    this.taxaServico.set(marcado);
-    localStorage.setItem(PREFERENCIA_TAXA, marcado ? '1' : '0');
-  }
-
-  protected numero(evento: Event): number | null {
-    const v = (evento.target as HTMLInputElement).value;
-    return v === '' ? null : Number(v);
-  }
-
-  protected definirPessoas(evento: Event): void {
-    const n = Math.trunc(this.numero(evento) ?? 1);
-    this.pessoas.set(Math.min(99, Math.max(1, n || 1)));
-  }
-
-  /** Botão de forma de pagamento: adiciona uma linha já com o valor que falta. */
-  protected adicionarPagamento(forma: FormaPagamento): void {
-    const falta = this.restante();
-    this.pagamentos.update((ps) => [...ps, { forma, valor: falta > 0 ? falta : null }]);
-  }
-
-  protected alterarPagamento(indice: number, mudanca: Partial<LinhaPagamento>): void {
-    this.pagamentos.update((ps) => ps.map((p, i) => (i === indice ? { ...p, ...mudanca } : p)));
-  }
-
-  protected removerPagamento(indice: number): void {
-    this.pagamentos.update((ps) => ps.filter((_, i) => i !== indice));
-  }
-
-  protected fechar(): void {
-    const c = this.comanda();
-    if (!c || !this.podeFechar()) return;
-    this.fechando.set(true);
-    this.erroFechar.set(null);
-    this.erroDeEstoque.set(false);
-    this.service
-      .fechar(c.id, {
-        taxaServico: this.taxaServico(),
-        desconto: this.descontoCentavos() > 0 ? emReais(this.descontoCentavos()) : null,
-        pessoas: this.pessoas() > 1 ? this.pessoas() : null,
-        pagamentos: this.pagamentos().map((p) => ({ forma: p.forma, valor: emReais(emCentavos(p.valor)) })),
-      })
-      .subscribe({
-        next: (fechada) => {
-          const reais = (v: number | null) =>
-            (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-          const troco = fechada.troco && fechada.troco > 0 ? ` · troco ${reais(fechada.troco)}` : '';
-          this.router.navigate([PAINEL], {
-            state: { mensagem: `Comanda ${fechada.numero} fechada: ${reais(fechada.total)}${troco}.` },
-          });
-        },
-        error: (e) => {
-          this.fechando.set(false);
-          const msg = mensagemDeErro(e, 'Não foi possível fechar a comanda.');
-          this.erroFechar.set(msg);
-          this.erroDeEstoque.set(e instanceof HttpErrorResponse && e.status === 422 && msg.includes('Estoque insuficiente'));
-          // Pode ter sido alterada por outra pessoa (409): recarrega para mostrar o estado atual.
-          if (e instanceof HttpErrorResponse && e.status === 409) this.carregar(c.id);
-        },
-      });
+  protected aoFechar(fechada: Comanda): void {
+    this.router.navigate([PAINEL], { state: { mensagem: mensagemComandaFechada(fechada) } });
   }
 
   // ---------- Cancelamento ----------
