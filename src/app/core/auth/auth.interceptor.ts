@@ -1,6 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -15,7 +14,6 @@ const ROTAS_PUBLICAS = ['/auth/login', '/auth/esqueci-senha', '/auth/redefinir-s
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const router = inject(Router);
 
   const ehApi = req.url.startsWith(environment.apiUrl);
   // Rotas públicas: não levam token e um 401 nelas não significa sessão expirada.
@@ -32,7 +30,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(requisicao).pipe(
     catchError((erro: unknown) => {
       if (ehApi && !ehLogin && erro instanceof HttpErrorResponse && erro.status === 401) {
-        auth.sessaoExpirada(router.url);
+        auth.sessaoExpirada();
       }
       return throwError(() => erro);
     }),

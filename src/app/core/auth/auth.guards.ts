@@ -4,11 +4,11 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Perfil } from '../models/auth.models';
 import { AuthService } from './auth.service';
 
-/** Exige login; sem token válido, manda para /login guardando a URL pedida. */
-export const authGuard: CanActivateFn = (_route, state) => {
+/** Exige login; sem token válido, manda para /login. */
+export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   if (auth.autenticado()) return true;
-  return inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
+  return inject(Router).createUrlTree(['/login']);
 };
 
 /** Tela de login: quem já está logado vai direto para o início. */

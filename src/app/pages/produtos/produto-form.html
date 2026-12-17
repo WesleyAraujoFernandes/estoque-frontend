@@ -1,0 +1,180 @@
+<div class="mx-auto max-w-3xl">
+  <a routerLink="/cadastros/produtos" class="text-sm text-slate-500 hover:text-slate-800">← Produtos</a>
+  <h1 class="mt-3 text-2xl font-semibold text-slate-900">{{ edicao() ? 'Editar produto' : 'Novo produto' }}</h1>
+  <p class="mt-1 text-sm text-slate-500">
+    {{ edicao() ? 'Altere os dados do cadastro. O saldo em estoque muda só por movimentações.' : 'Cadastre um item do estoque.' }}
+  </p>
+
+  @if (erro(); as m) {
+    <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
+  }
+
+  @if (carregando()) {
+    <div class="mt-6 h-96 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+  } @else if (!edicao() || produto()) {
+    <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <!-- Identificação -->
+      <div class="grid gap-5 p-6 sm:grid-cols-3">
+        <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Identificação</h2>
+
+        <div>
+          <label for="sku" class="block text-sm font-medium text-slate-700">SKU</label>
+          <input id="sku" formControlName="sku" autocomplete="off" maxlength="50" class="campo mt-1 font-mono uppercase" [class.campo-erro]="msg('sku')" />
+          @if (msg('sku'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> } @else { <p class="mt-1 text-xs text-slate-500">Código único do produto.</p> }
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="nome" class="block text-sm font-medium text-slate-700">Nome</label>
+          <input id="nome" formControlName="nome" autocomplete="off" maxlength="150" class="campo mt-1" [class.campo-erro]="msg('nome')" />
+          @if (msg('nome'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div class="sm:col-span-3">
+          <label for="descricao" class="block text-sm font-medium text-slate-700">
+            Descrição <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <textarea id="descricao" formControlName="descricao" rows="3" maxlength="1000" class="campo mt-1" [class.campo-erro]="msg('descricao')"></textarea>
+          @if (msg('descricao'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div>
+          <label for="categoriaId" class="block text-sm font-medium text-slate-700">Tipo de produto</label>
+          <select id="categoriaId" formControlName="categoriaId" class="campo mt-1" [class.campo-erro]="msg('categoriaId')">
+            <option [ngValue]="null" disabled>Selecione...</option>
+            @for (t of tipos(); track t.id) {
+              <option [ngValue]="t.id">{{ t.nome }}</option>
+            }
+          </select>
+          @if (msg('categoriaId'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div>
+          <label for="unidade" class="block text-sm font-medium text-slate-700">Unidade</label>
+          <select id="unidade" formControlName="unidade" class="campo mt-1" [class.campo-erro]="msg('unidade')">
+            @for (u of unidades; track u) {
+              <option [ngValue]="u">{{ u }} · {{ rotuloUnidade[u] }}</option>
+            }
+          </select>
+          @if (msg('unidade'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div>
+          <label for="fornecedorId" class="block text-sm font-medium text-slate-700">
+            Fornecedor <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <select id="fornecedorId" formControlName="fornecedorId" class="campo mt-1" [class.campo-erro]="msg('fornecedorId')">
+            <option [ngValue]="null">Nenhum</option>
+            @for (f of opcoesFornecedor(); track f.id) {
+              <option [ngValue]="f.id">{{ f.nome }}{{ f.ativo ? '' : ' (inativo)' }}</option>
+            }
+          </select>
+          @if (msg('fornecedorId'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+      </div>
+
+      <!-- Preços -->
+      <div class="grid gap-5 border-t border-slate-100 p-6 sm:grid-cols-3">
+        <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Preços</h2>
+
+        <div>
+          <label for="precoCusto" class="block text-sm font-medium text-slate-700">Preço de custo (R$)</label>
+          <input id="precoCusto" type="number" inputmode="decimal" min="0" step="0.01" formControlName="precoCusto" class="campo mt-1" [class.campo-erro]="msg('precoCusto')" />
+          @if (msg('precoCusto'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div>
+          <label for="precoVenda" class="block text-sm font-medium text-slate-700">Preço de venda (R$)</label>
+          <input id="precoVenda" type="number" inputmode="decimal" min="0" step="0.01" formControlName="precoVenda" class="campo mt-1" [class.campo-erro]="msg('precoVenda')" />
+          @if (msg('precoVenda'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div class="flex items-end">
+          @if (margem(); as mg) {
+            <p class="pb-2 text-sm" [class]="mg < 0 ? 'text-red-700' : 'text-slate-600'">
+              Margem: <strong>{{ mg | number: '1.0-1' }}%</strong>
+              @if (mg < 0) { <span class="block text-xs">Venda abaixo do custo.</span> }
+            </p>
+          } @else if (margem() === 0) {
+            <p class="pb-2 text-sm text-slate-600">Margem: <strong>0%</strong></p>
+          }
+        </div>
+      </div>
+
+      <!-- Estoque -->
+      <div class="grid gap-5 border-t border-slate-100 p-6 sm:grid-cols-3">
+        <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Estoque</h2>
+
+        @if (produto(); as p) {
+          <div>
+            <p class="block text-sm font-medium text-slate-700">Saldo atual</p>
+            <p class="mt-1 py-2 text-lg font-semibold" [class]="p.abaixoDoMinimo ? 'text-red-700' : 'text-slate-900'">
+              {{ p.quantidade | number }} {{ p.unidade }}
+            </p>
+            <p class="text-xs text-slate-500">Muda só por entradas, saídas e ajustes.</p>
+            <p class="mt-1 text-xs">
+              @if (p.ativo) {
+                <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id, tipo: 'AJUSTE' }" class="font-medium text-emerald-700 hover:text-emerald-900">Ajustar saldo</a>
+                ·
+                <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id }" class="font-medium text-emerald-700 hover:text-emerald-900">Entrada/saída</a>
+                ·
+              }
+              <a routerLink="/estoque/movimentacoes" [queryParams]="{ produtoId: p.id }" class="font-medium text-emerald-700 hover:text-emerald-900">Ver histórico</a>
+            </p>
+          </div>
+        } @else {
+          <div>
+            <label for="estoqueInicial" class="block text-sm font-medium text-slate-700">
+              Estoque inicial <span class="font-normal text-slate-400">(opcional)</span>
+            </label>
+            <input id="estoqueInicial" type="number" inputmode="numeric" min="0" step="1" formControlName="estoqueInicial" class="campo mt-1" [class.campo-erro]="msg('estoqueInicial')" />
+            @if (msg('estoqueInicial'); as m) {
+              <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+            } @else {
+              <p class="mt-1 text-xs text-slate-500">Registra uma entrada automática.</p>
+            }
+          </div>
+        }
+
+        <div>
+          <label for="estoqueMinimo" class="block text-sm font-medium text-slate-700">Estoque mínimo</label>
+          <input id="estoqueMinimo" type="number" inputmode="numeric" min="0" step="1" formControlName="estoqueMinimo" class="campo mt-1" [class.campo-erro]="msg('estoqueMinimo')" />
+          @if (msg('estoqueMinimo'); as m) {
+            <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+          } @else {
+            <p class="mt-1 text-xs text-slate-500">Abaixo disso, o produto aparece em alerta.</p>
+          }
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+        <a routerLink="/cadastros/produtos" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
+        <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+          {{ salvando() ? 'Salvando...' : edicao() ? 'Salvar alterações' : 'Criar produto' }}
+        </button>
+      </div>
+    </form>
+
+    @if (produto(); as p) {
+      <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">
+            Status:
+            <span [class]="p.ativo ? 'text-emerald-700' : 'text-slate-500'">{{ p.ativo ? 'Ativo' : 'Inativo' }}</span>
+          </h2>
+          <p class="mt-1 text-sm text-slate-500">
+            {{ p.ativo ? 'Inative o produto para tirá-lo de uso sem perder o histórico de movimentações.' : 'Produto fora de uso. Ative para voltar a movimentá-lo.' }}
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="alternarStatus()"
+          [disabled]="alterandoStatus()"
+          class="rounded-md border px-4 py-2 text-sm font-medium disabled:opacity-70"
+          [class]="p.ativo ? 'border-red-300 text-red-700 hover:bg-red-50' : 'border-emerald-300 text-emerald-700 hover:bg-emerald-50'"
+        >
+          {{ alterandoStatus() ? 'Salvando...' : p.ativo ? 'Inativar produto' : 'Ativar produto' }}
+        </button>
+      </section>
+    }
+  }
+</div>

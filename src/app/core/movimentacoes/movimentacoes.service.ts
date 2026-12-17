@@ -1,0 +1,78 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { environment } from '../../../environments/environment';
+import { Pagina } from '../models/comum.models';
+
+export type TipoMovimentacao = 'ENTRADA' | 'SAIDA' | 'AJUSTE';
+
+export const TIPOS_MOVIMENTACAO: TipoMovimentacao[] = ['ENTRADA', 'SAIDA', 'AJUSTE'];
+
+export const ROTULO_TIPO: Record<TipoMovimentacao, string> = {
+  ENTRADA: 'Entrada',
+  SAIDA: 'Saída',
+  AJUSTE: 'Ajuste',
+};
+
+export interface Movimentacao {
+  id: number;
+  produtoId: number;
+  produtoSku: string;
+  produtoNome: string;
+  tipo: TipoMovimentacao;
+  /** ENTRADA/SAIDA: quantidade movimentada. AJUSTE: saldo contado. */
+  quantidade: number;
+  saldoAnterior: number;
+  saldoPosterior: number;
+  custoUnitario: number | null;
+  documento: string | null;
+  observacao: string | null;
+  dataMovimentacao: string;
+}
+
+export interface NovaMovimentacao {
+  produtoId: number;
+  tipo: TipoMovimentacao;
+  quantidade: number;
+  /** Só em ENTRADA (opcional): atualiza o preço de custo do produto. */
+  custoUnitario: number | null;
+  documento: string | null;
+  /** Obrigatória no AJUSTE (motivo). */
+  observacao: string | null;
+}
+
+export interface FiltroMovimentacoes {
+  produtoId?: number | null;
+  tipo?: TipoMovimentacao | null;
+  /** AAAA-MM-DD */
+  dataInicio?: string | null;
+  /** AAAA-MM-DD */
+  dataFim?: string | null;
+  page?: number;
+  size?: number;
+}
+
+/** /api/movimentacoes. Consultar e registrar: qualquer perfil. */
+@Injectable({ providedIn: 'root' })
+export class MovimentacoesService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl}/movimentacoes`;
+
+  /** Mais recentes primeiro. */
+  listar(f: FiltroMovimentacoes): Observable<Pagina<Movimentacao>> {
+    let params = new HttpParams()
+      .set('page', f.page ?? 0)
+      .set('size', f.size ?? 20)
+      .set('sort', 'dataMovimentacao,desc');
+    if (f.produtoId) params = params.set('produtoId', f.produtoId);
+    if (f.tipo) params = params.set('tipo', f.tipo);
+    if (f.dataInicio) params = params.set('dataInicio', f.dataInicio);
+    if (f.dataFim) params = params.set('dataFim', f.dataFim);
+    return this.http.get<Pagina<Movimentacao>>(this.url, { params });
+  }
+
+  registrar(dados: NovaMovimentacao): Observable<Movimentacao> {
+    return this.http.post<Movimentacao>(this.url, dados);
+  }
+}

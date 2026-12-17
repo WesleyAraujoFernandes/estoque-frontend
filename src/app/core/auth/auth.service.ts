@@ -100,10 +100,10 @@ export class AuthService {
   }
 
   /** Sessão expirou ou o backend recusou o token (401): volta ao login avisando. */
-  sessaoExpirada(returnUrl?: string): void {
+  sessaoExpirada(): void {
     this.encerrarSessao();
     this.router.navigate(['/login'], {
-      queryParams: { expirou: 1, ...(returnUrl && returnUrl !== '/login' ? { returnUrl } : {}) },
+      queryParams: { expirou: 1 },
     });
   }
 
@@ -129,7 +129,7 @@ export class AuthService {
     }
     // setTimeout aceita no máximo ~24,8 dias; o token dura horas, mas limitamos por segurança.
     this.timerExpiracao = setTimeout(
-      () => this.sessaoExpirada(this.router.url),
+      () => this.sessaoExpirada(),
       Math.min(restante, 2_147_483_647),
     );
   }

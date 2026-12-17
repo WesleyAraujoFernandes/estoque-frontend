@@ -1,0 +1,83 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-sm text-slate-500">Cadastros</p>
+    <h1 class="text-2xl font-semibold text-slate-900">Tipos de produto</h1>
+    <p class="mt-1 text-sm text-slate-500">Classificação usada para agrupar os produtos do estoque.</p>
+  </div>
+  <a
+    routerLink="novo"
+    class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+  >
+    <span class="text-lg leading-none">+</span> Novo tipo
+  </a>
+</div>
+
+@if (aviso(); as msg) {
+  <div class="mt-6 flex items-start justify-between gap-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+    <span>{{ msg }}</span>
+    <button type="button" class="text-emerald-700 hover:text-emerald-900" (click)="aviso.set(null)" aria-label="Fechar">✕</button>
+  </div>
+}
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ msg }}</div>
+}
+
+<!-- Filtro -->
+<div class="mt-6">
+  <input
+    type="search"
+    placeholder="Buscar por nome ou descrição"
+    [value]="busca()"
+    (input)="busca.set(valor($event))"
+    class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 sm:w-80"
+  />
+</div>
+
+<!-- Tabela -->
+<div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Nome</th>
+          <th class="hidden px-4 py-3 sm:table-cell">Descrição</th>
+          <th class="hidden px-4 py-3 md:table-cell">Criado em</th>
+          <th class="px-4 py-3"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @if (carregando() && tipos().length === 0) {
+          @for (i of [1, 2, 3]; track i) {
+            <tr>
+              <td colspan="4" class="px-4 py-4"><div class="h-5 animate-pulse rounded bg-slate-100"></div></td>
+            </tr>
+          }
+        } @else {
+          @for (t of filtrados(); track t.id) {
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3 font-medium text-slate-900">{{ t.nome }}</td>
+              <td class="hidden max-w-md px-4 py-3 text-slate-500 sm:table-cell">
+                <span class="line-clamp-2">{{ t.descricao || '—' }}</span>
+              </td>
+              <td class="hidden px-4 py-3 text-slate-500 md:table-cell">{{ t.criadoEm | date: 'dd/MM/yyyy' }}</td>
+              <td class="px-4 py-3 text-right">
+                <a [routerLink]="[t.id]" class="font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="px-4 py-10 text-center text-slate-500">
+                {{ tipos().length ? 'Nenhum tipo de produto encontrado com essa busca.' : 'Nenhum tipo de produto cadastrado.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (tipos().length) {
+    <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+      {{ filtrados().length }} de {{ tipos().length }} tipos de produto
+    </p>
+  }
+</div>

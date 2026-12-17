@@ -1,0 +1,147 @@
+<div class="mx-auto max-w-2xl">
+  <a routerLink="/estoque/movimentacoes" class="text-sm text-slate-500 hover:text-slate-800">← Movimentações</a>
+  <h1 class="mt-3 text-2xl font-semibold text-slate-900">Nova movimentação</h1>
+  <p class="mt-1 text-sm text-slate-500">Registre uma entrada, saída ou ajuste de inventário.</p>
+
+  @if (erro(); as m) {
+    <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
+  }
+
+  <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+    <div class="grid gap-5 p-6 sm:grid-cols-2">
+      <!-- Tipo -->
+      <fieldset class="sm:col-span-2">
+        <legend class="text-sm font-medium text-slate-700">Tipo</legend>
+        <div class="mt-2 grid gap-3 sm:grid-cols-3">
+          @for (t of tipos; track t) {
+            <label
+              class="flex cursor-pointer flex-col rounded-lg border border-slate-200 p-3 text-sm hover:border-slate-300"
+              [class]="
+                t === 'ENTRADA'
+                  ? 'has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50'
+                  : t === 'SAIDA'
+                    ? 'has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50'
+                    : 'has-[:checked]:border-sky-500 has-[:checked]:bg-sky-50'
+              "
+            >
+              <span class="flex items-center gap-2 font-medium text-slate-900">
+                <input type="radio" formControlName="tipo" [value]="t" class="accent-slate-900" />
+                {{ rotuloTipo[t] }}
+              </span>
+              <span class="mt-1 text-xs text-slate-500">{{ descricaoTipo[t] }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Produto -->
+      <div class="sm:col-span-2">
+        <label for="produto" class="block text-sm font-medium text-slate-700">Produto</label>
+        <div class="mt-1">
+          <app-seletor-produto
+            idCampo="produto"
+            [produto]="produto()"
+            (produtoChange)="escolherProduto($event)"
+            [somenteAtivos]="true"
+            [invalido]="!!msgProduto()"
+          />
+        </div>
+        @if (msgProduto(); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+      </div>
+
+      <!-- Quantidade -->
+      <div>
+        <label for="quantidade" class="block text-sm font-medium text-slate-700">
+          {{ tipo() === 'AJUSTE' ? 'Quantidade contada' : 'Quantidade' }}
+          @if (produto(); as p) { <span class="font-normal text-slate-400">({{ p.unidade }})</span> }
+        </label>
+        <input
+          id="quantidade"
+          type="number"
+          inputmode="numeric"
+          [min]="tipo() === 'AJUSTE' ? 0 : 1"
+          step="1"
+          formControlName="quantidade"
+          class="campo mt-1"
+          [class.campo-erro]="msg('quantidade')"
+        />
+        @if (msg('quantidade'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+      </div>
+
+      <!-- Prévia do saldo -->
+      <div class="flex items-end">
+        @if (produto(); as p) {
+          @let s = saldoPrevisto();
+          <div class="w-full rounded-lg bg-slate-50 px-4 py-2 text-sm">
+            <p class="text-xs text-slate-500">Saldo {{ s === null ? 'atual' : 'atual → depois' }}</p>
+            <p class="font-medium text-slate-900">
+              {{ p.quantidade | number }}
+              @if (s !== null) {
+                → <span [class]="s < 0 ? 'text-red-700' : s <= p.estoqueMinimo ? 'text-amber-700' : 'text-emerald-700'">{{ s | number }}</span>
+              }
+              {{ p.unidade }}
+            </p>
+            @if (s !== null && s >= 0 && s <= p.estoqueMinimo) {
+              <p class="text-xs text-amber-700">Fica no estoque mínimo ou abaixo ({{ p.estoqueMinimo | number }}).</p>
+            }
+          </div>
+        }
+      </div>
+
+      @if (tipo() === 'ENTRADA') {
+        <div>
+          <label for="custoUnitario" class="block text-sm font-medium text-slate-700">
+            Custo unitário (R$) <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input
+            id="custoUnitario"
+            type="number"
+            inputmode="decimal"
+            min="0"
+            step="0.01"
+            formControlName="custoUnitario"
+            class="campo mt-1"
+            [class.campo-erro]="msg('custoUnitario')"
+          />
+          @if (msg('custoUnitario'); as m) {
+            <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+          } @else {
+            <p class="mt-1 text-xs text-slate-500">Se informado, atualiza o preço de custo do produto.</p>
+          }
+        </div>
+      }
+
+      <div [class]="tipo() !== 'ENTRADA' ? 'sm:col-span-2' : ''">
+        <label for="documento" class="block text-sm font-medium text-slate-700">
+          Documento <span class="font-normal text-slate-400">(opcional)</span>
+        </label>
+        <input id="documento" formControlName="documento" autocomplete="off" maxlength="60" placeholder="Nota fiscal, pedido..." class="campo mt-1" [class.campo-erro]="msg('documento')" />
+        @if (msg('documento'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="observacao" class="block text-sm font-medium text-slate-700">
+          {{ tipo() === 'AJUSTE' ? 'Motivo do ajuste' : 'Observação' }}
+          @if (tipo() !== 'AJUSTE') { <span class="font-normal text-slate-400">(opcional)</span> }
+        </label>
+        <textarea
+          id="observacao"
+          formControlName="observacao"
+          rows="3"
+          maxlength="500"
+          [placeholder]="tipo() === 'AJUSTE' ? 'Ex.: contagem de inventário, avaria, extravio...' : ''"
+          class="campo mt-1"
+          [class.campo-erro]="msg('observacao')"
+        ></textarea>
+        @if (msg('observacao'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+      <a routerLink="/estoque/movimentacoes" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
+      <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+        {{ salvando() ? 'Registrando...' : 'Registrar ' + rotuloTipo[tipo()].toLowerCase() }}
+      </button>
+    </div>
+  </form>
+</div>

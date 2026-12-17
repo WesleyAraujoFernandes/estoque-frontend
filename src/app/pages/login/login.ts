@@ -15,8 +15,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  /** Query params (?returnUrl=...&expirou=1), via withComponentInputBinding. */
-  readonly returnUrl = input<string>();
+  /** Query param ?expirou=1, via withComponentInputBinding. */
   readonly expirou = input<string>();
   /** Vem de /redefinir-senha depois de criar a nova senha. */
   readonly senhaRedefinida = input<string>();
@@ -45,12 +44,8 @@ export class Login {
 
     const { email, senha } = this.form.getRawValue();
     this.auth.login({ email: email.trim(), senha }).subscribe({
-      next: () => {
-        const destino = this.returnUrl();
-        // Só aceita caminhos internos, para evitar redirecionamento aberto.
-        const seguro = destino && destino.startsWith('/') && !destino.startsWith('//');
-        this.router.navigateByUrl(seguro ? destino : '/inicio');
-      },
+      // Depois do login, sempre vai para a tela inicial.
+      next: () => this.router.navigateByUrl('/inicio'),
       error: (e) => {
         this.erro.set(mensagemDeErro(e, 'Não foi possível entrar. Tente novamente.'));
         this.enviando.set(false);

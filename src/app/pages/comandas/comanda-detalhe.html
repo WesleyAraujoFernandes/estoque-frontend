@@ -1,0 +1,423 @@
+<a routerLink="/comandas" class="text-sm text-slate-500 hover:text-slate-800">← Comandas</a>
+
+@if (erro(); as m) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
+}
+
+@if (carregando() && !comanda()) {
+  <div class="mt-4 h-96 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+} @else if (comanda(); as c) {
+  <!-- Cabeçalho -->
+  <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900">Comanda {{ c.numero }}</h1>
+        <span
+          class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
+          [class]="c.status === 'ABERTA' ? 'bg-emerald-100 text-emerald-700' : c.status === 'FECHADA' ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-600'"
+          >{{ rotuloStatus[c.status] }}</span
+        >
+      </div>
+      <p class="mt-1 text-sm text-slate-600">
+        @if (c.mesa) { <span class="font-medium">Mesa {{ c.mesa }}</span> · }
+        @if (c.cliente) { {{ c.cliente }} · }
+        aberta {{ c.abertaEm | date: 'dd/MM HH:mm' }}{{ c.abertaPor ? ' por ' + c.abertaPor : '' }}
+        @if (c.total !== null && c.encerradaEm) {
+          · fechada {{ c.encerradaEm | date: 'dd/MM HH:mm' }}{{ c.encerradaPor ? ' por ' + c.encerradaPor : '' }}
+        }
+        @if (c.canceladaEm) {
+          · cancelada {{ c.canceladaEm | date: 'dd/MM HH:mm' }}{{ c.canceladaPor ? ' por ' + c.canceladaPor : '' }}
+        }
+      </p>
+      @if (c.observacao) { <p class="mt-1 text-sm text-slate-500">{{ c.observacao }}</p> }
+    </div>
+    @if (c.status === 'ABERTA' && !editando()) {
+      <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        Editar número, mesa ou cliente
+      </button>
+    }
+  </div>
+
+  @if (editando()) {
+    <form class="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" [formGroup]="formIdentificacao" (ngSubmit)="salvarIdentificacao()" novalidate>
+      @if (erroIdentificacao(); as m) {
+        <div class="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ m }}</div>
+      }
+      <div class="grid gap-4 sm:grid-cols-[7rem_7rem_1fr]">
+        <div>
+          <label for="idNumero" class="block text-sm font-medium text-slate-700">Número</label>
+          <input id="idNumero" type="number" min="1" max="99999" formControlName="numero" class="campo mt-1"
+            [class.campo-erro]="formIdentificacao.controls.numero.invalid && formIdentificacao.controls.numero.touched" />
+        </div>
+        <div>
+          <label for="idMesa" class="block text-sm font-medium text-slate-700">Mesa</label>
+          <input id="idMesa" formControlName="mesa" maxlength="20" class="campo mt-1" />
+        </div>
+        <div>
+          <label for="idCliente" class="block text-sm font-medium text-slate-700">Cliente</label>
+          <input id="idCliente" formControlName="cliente" maxlength="100" class="campo mt-1" />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="idObs" class="block text-sm font-medium text-slate-700">Observação</label>
+          <input id="idObs" formControlName="observacao" maxlength="500" class="campo mt-1" />
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button type="button" (click)="editando.set(false)" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>
+        <button type="submit" [disabled]="salvandoIdentificacao()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-70">
+          {{ salvandoIdentificacao() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <!-- ================= Coluna principal: itens ================= -->
+    <div class="min-w-0">
+      @if (c.status === 'ABERTA') {
+        <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" [formGroup]="formItem" (ngSubmit)="lancar()" novalidate>
+          <div class="grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+            <div>
+              <label for="produto" class="block text-sm font-medium text-slate-700">Produto</label>
+              <div class="mt-1">
+                <app-seletor-produto
+                  idCampo="produto"
+                  [produto]="produto()"
+                  (produtoChange)="escolherProduto($event)"
+                  [somenteAtivos]="true"
+                  [mostrarPreco]="true"
+                  placeholder="Buscar por nome ou SKU (Enter escolhe)"
+                />
+              </div>
+            </div>
+            <div>
+              <label for="quantidade" class="block text-sm font-medium text-slate-700">Qtd.</label>
+              <div class="mt-1 flex">
+                <button type="button" (click)="alterarQuantidade(-1)" class="rounded-l-md border border-r-0 border-slate-300 px-3 text-lg text-slate-600 hover:bg-slate-50" aria-label="Diminuir">−</button>
+                <input
+                  #campoQuantidade
+                  id="quantidade"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="9999"
+                  formControlName="quantidade"
+                  class="w-full min-w-0 border border-slate-300 px-2 py-2 text-center text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                />
+                <button type="button" (click)="alterarQuantidade(1)" class="rounded-r-md border border-l-0 border-slate-300 px-3 text-lg text-slate-600 hover:bg-slate-50" aria-label="Aumentar">+</button>
+              </div>
+            </div>
+            <button type="submit" [disabled]="lancando() || !produto()" class="rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
+              {{ lancando() ? 'Lançando...' : 'Lançar' }}
+            </button>
+            <div class="sm:col-span-3">
+              <label for="obsItem" class="sr-only">Observação do item</label>
+              <input id="obsItem" formControlName="observacao" maxlength="200" placeholder="Observação do item (opcional): sem gelo, bem passado..." class="campo" />
+            </div>
+          </div>
+          @if (formItem.controls.quantidade.invalid && formItem.controls.quantidade.touched) {
+            <p class="mt-2 text-xs text-red-600">Quantidade de 1 a 9999.</p>
+          }
+          @if (avisoEstoque(); as a) {
+            <p class="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">{{ a }}</p>
+          }
+          @if (erroItem(); as m) {
+            <p class="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ m }}</p>
+          }
+        </form>
+      }
+
+      <!-- Itens -->
+      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" [class.mt-4]="c.status === 'ABERTA'">
+        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <h2 class="text-sm font-semibold text-slate-900">Itens</h2>
+          <span class="text-xs text-slate-500">{{ quantidadeItens() }} {{ quantidadeItens() === 1 ? 'unidade' : 'unidades' }}</span>
+        </div>
+        <ul class="divide-y divide-slate-100">
+          @for (i of itensAtivos(); track i.id) {
+            <li class="flex items-start gap-3 px-4 py-3 text-sm">
+              @if (c.status === 'ABERTA') {
+                <!-- Quantidade com + e − -->
+                <div class="flex shrink-0 items-center rounded-md border border-slate-300" [class.opacity-60]="alterandoItem() === i.id">
+                  <button
+                    type="button"
+                    (click)="alterarQuantidadeItem(i, -1)"
+                    [disabled]="alterandoItem() !== null"
+                    class="px-2.5 py-1 text-base leading-none text-slate-600 hover:bg-slate-50 hover:text-red-700"
+                    [attr.aria-label]="'Diminuir ' + i.produtoNome"
+                  >−</button>
+                  <span class="min-w-8 text-center font-semibold text-slate-900">{{ i.quantidade }}</span>
+                  <button
+                    type="button"
+                    (click)="alterarQuantidadeItem(i, 1)"
+                    [disabled]="alterandoItem() !== null"
+                    class="px-2.5 py-1 text-base leading-none text-slate-600 hover:bg-slate-50 hover:text-emerald-700"
+                    [attr.aria-label]="'Aumentar ' + i.produtoNome"
+                  >+</button>
+                </div>
+              } @else {
+                <span class="w-10 shrink-0 pt-0.5 text-right font-semibold text-slate-900">{{ i.quantidade }}×</span>
+              }
+              <div class="min-w-0 flex-1">
+                <p class="font-medium text-slate-900">{{ i.produtoNome }}</p>
+                @if (i.observacao) { <p class="text-amber-700">{{ i.observacao }}</p> }
+                <p class="text-xs text-slate-400">
+                  {{ i.precoUnitario | currency: 'BRL' }} · {{ i.lancadoEm | date: 'HH:mm' }}{{ i.lancadoPor ? ' · ' + i.lancadoPor : '' }}
+                  @if (ultimaAlteracao(i); as a) {
+                    <span [title]="i.alteracoes.length + ' alteração(ões) de quantidade'">
+                      · {{ a.quantidadeAnterior }} → {{ a.quantidadeNova }}{{ a.usuario ? ' · ' + a.usuario : '' }} {{ a.alteradoEm | date: 'HH:mm' }}
+                    </span>
+                  }
+                </p>
+              </div>
+              <div class="shrink-0 text-right">
+                <p class="font-semibold text-slate-900">{{ i.total | currency: 'BRL' }}</p>
+                @if (c.status === 'ABERTA') {
+                  @if (confirmandoCancelarItem() === i.id) {
+                    <span class="mt-1 inline-flex gap-2 text-xs">
+                      <button type="button" (click)="cancelarItem(i)" [disabled]="cancelandoItem()" class="font-semibold text-red-700 hover:text-red-900">Cancelar item</button>
+                      <button type="button" (click)="confirmandoCancelarItem.set(null)" class="text-slate-500 hover:text-slate-800">Manter</button>
+                    </span>
+                  } @else {
+                    <button type="button" (click)="confirmandoCancelarItem.set(i.id)" class="mt-1 text-xs text-slate-400 hover:text-red-700">Cancelar</button>
+                  }
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="px-4 py-10 text-center text-sm text-slate-500">
+              {{ c.status === 'ABERTA' ? 'Nenhum item lançado. Busque um produto acima.' : 'Sem itens.' }}
+            </li>
+          }
+        </ul>
+        @if (itensCancelados().length) {
+          <details class="border-t border-slate-100 px-4 py-3 text-sm">
+            <summary class="cursor-pointer text-xs font-medium text-slate-500">{{ itensCancelados().length }} {{ itensCancelados().length === 1 ? 'item cancelado' : 'itens cancelados' }}</summary>
+            <ul class="mt-2 space-y-1">
+              @for (i of itensCancelados(); track i.id) {
+                <li class="flex justify-between gap-3 text-xs text-slate-500">
+                  <span class="line-through">{{ i.quantidade }}× {{ i.produtoNome }}</span>
+                  <span>{{ i.canceladoEm | date: 'HH:mm' }}{{ i.canceladoPor ? ' · ' + i.canceladoPor : '' }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </div>
+    </div>
+
+    <!-- ================= Coluna lateral: conta ================= -->
+    <aside class="lg:sticky lg:top-6 lg:self-start">
+      @if (c.status !== 'ABERTA') {
+        @if (avisoCancelamento(); as m) {
+          <div class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ m }}</div>
+        }
+
+        @if (c.status === 'CANCELADA') {
+          <!-- Cancelamento -->
+          <div class="mb-4 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold text-slate-900">{{ c.estornada ? 'Venda cancelada' : 'Comanda cancelada' }}</h2>
+            <p class="mt-2 text-sm text-slate-600">{{ c.motivoCancelamento }}</p>
+            @if (c.estornada) {
+              <p class="mt-3 text-xs text-slate-500">
+                Os itens voltaram ao estoque (entrada "Estorno comanda {{ c.numero }}").
+                A devolução do valor pago ao cliente não é registrada pelo sistema.
+              </p>
+            } @else {
+              <p class="mt-3 text-xs text-slate-500">Nada foi cobrado e o estoque não foi alterado. Valor dos itens: {{ c.subtotal | currency: 'BRL' }}.</p>
+            }
+          </div>
+        }
+
+        <!-- Conta gravada no fechamento (fechadas, e fechadas que depois foram canceladas) -->
+        @if (c.total !== null) {
+          <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" [class.opacity-60]="c.status === 'CANCELADA'">
+            <h2 class="text-base font-semibold text-slate-900">{{ c.status === 'CANCELADA' ? 'Conta (cancelada)' : 'Conta' }}</h2>
+            <dl class="mt-3 space-y-1.5 text-sm">
+              <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>{{ c.subtotal | currency: 'BRL' }}</dd></div>
+              @if (c.taxaServico) { <div class="flex justify-between"><dt class="text-slate-500">Taxa de serviço (10%)</dt><dd>{{ c.taxaServico | currency: 'BRL' }}</dd></div> }
+              @if (c.desconto) { <div class="flex justify-between"><dt class="text-slate-500">Desconto</dt><dd>− {{ c.desconto | currency: 'BRL' }}</dd></div> }
+              <div class="flex justify-between border-t border-slate-100 pt-2 text-base font-semibold"><dt>Total</dt><dd>{{ c.total | currency: 'BRL' }}</dd></div>
+              @if (c.pessoas && c.pessoas > 1) {
+                <div class="flex justify-between text-slate-500"><dt>Dividido em {{ c.pessoas }}</dt><dd>{{ c.total / c.pessoas | currency: 'BRL' }} cada</dd></div>
+              }
+            </dl>
+            @if (c.pagamentos.length) {
+              <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Pagamentos</h3>
+              <ul class="mt-2 space-y-1 text-sm">
+                @for (p of c.pagamentos; track $index) {
+                  <li class="flex justify-between"><span>{{ rotuloForma[p.forma] }}</span><span>{{ p.valor | currency: 'BRL' }}</span></li>
+                }
+                @if (c.troco) {
+                  <li class="flex justify-between font-medium text-emerald-700"><span>Troco</span><span>{{ c.troco | currency: 'BRL' }}</span></li>
+                }
+              </ul>
+            }
+          </div>
+        }
+
+        <!-- Cancelar venda já fechada (ADMIN e GERENTE): devolve os itens ao estoque -->
+        @if (c.status === 'FECHADA' && podeEstornar) {
+          @if (painel() === 'cancelar') {
+            <div class="mt-4 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+              <h2 class="text-base font-semibold text-slate-900">Cancelar venda da comanda {{ c.numero }}</h2>
+              <p class="mt-1 text-sm text-slate-500">Estes itens voltam ao estoque:</p>
+              <ul class="mt-2 space-y-0.5 text-sm text-slate-700">
+                @for (i of itensAtivos(); track i.id) {
+                  <li>+ {{ i.quantidade }} {{ i.produtoNome }}</li>
+                }
+              </ul>
+              <p class="mt-2 text-xs text-amber-700">
+                A devolução do valor pago ({{ c.total | currency: 'BRL' }}) ao cliente não é registrada pelo sistema.
+              </p>
+              <label for="motivoEstorno" class="mt-4 block text-sm font-medium text-slate-700">Motivo</label>
+              <textarea id="motivoEstorno" rows="3" maxlength="500" [value]="motivoCancelamento()" (input)="motivoCancelamento.set(valor($event))"
+                placeholder="Ex.: fechada por engano, cliente devolveu, lançamento errado..." class="campo mt-1"></textarea>
+              @if (erroCancelar(); as m) { <p class="mt-2 text-xs text-red-600">{{ m }}</p> }
+              <div class="mt-4 flex gap-2">
+                <button type="button" (click)="painel.set('resumo')" class="flex-1 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Voltar</button>
+                <button type="button" (click)="cancelar()" [disabled]="cancelando()" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-70">
+                  {{ cancelando() ? 'Cancelando...' : 'Cancelar venda' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button
+              type="button"
+              (click)="painel.set('cancelar'); erroCancelar.set(null); motivoCancelamento.set('')"
+              class="mt-3 w-full rounded-md px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-red-700"
+            >
+              Cancelar venda e devolver ao estoque
+            </button>
+          }
+        }
+      } @else if (painel() === 'resumo') {
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p class="text-sm text-slate-500">Subtotal</p>
+          <p class="text-3xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
+          <button
+            type="button"
+            (click)="abrirFechamento()"
+            [disabled]="!itensAtivos().length"
+            class="mt-4 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50"
+          >
+            Fechar conta
+          </button>
+          <button type="button" (click)="painel.set('cancelar'); erroCancelar.set(null)" class="mt-2 w-full rounded-md px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-red-700">
+            Cancelar comanda
+          </button>
+        </div>
+      } @else if (painel() === 'fechar') {
+        <!-- Fechamento -->
+        <div class="rounded-xl border border-slate-900 bg-white p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-slate-900">Fechar conta</h2>
+            <button type="button" (click)="painel.set('resumo')" class="text-sm text-slate-500 hover:text-slate-800">Voltar</button>
+          </div>
+
+          <dl class="mt-4 space-y-2 text-sm">
+            <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>{{ subtotal() | currency: 'BRL' }}</dd></div>
+            <div class="flex items-center justify-between">
+              <dt>
+                <label class="inline-flex cursor-pointer items-center gap-2 text-slate-700">
+                  <input type="checkbox" [checked]="taxaServico()" (change)="alternarTaxa($event)" class="h-4 w-4 accent-emerald-600" />
+                  Taxa de serviço (10%)
+                </label>
+              </dt>
+              <dd [class.text-slate-400]="!taxaServico()">{{ taxa() | currency: 'BRL' }}</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt><label for="desconto" class="text-slate-700">Desconto (R$)</label></dt>
+              <dd>
+                <input id="desconto" type="number" inputmode="decimal" min="0" step="0.01" [value]="desconto() ?? ''"
+                  (input)="desconto.set(numero($event))"
+                  class="w-28 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+              </dd>
+            </div>
+            <div class="flex justify-between border-t border-slate-100 pt-2 text-lg font-bold"><dt>Total</dt><dd>{{ total() | currency: 'BRL' }}</dd></div>
+            <div class="flex items-center justify-between gap-3 text-slate-600">
+              <dt><label for="pessoas">Dividir por</label></dt>
+              <dd class="flex items-center gap-2">
+                <input id="pessoas" type="number" inputmode="numeric" min="1" max="99" [value]="pessoas()"
+                  (input)="definirPessoas($event)"
+                  class="w-16 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+                <span class="text-xs">pessoa(s)</span>
+              </dd>
+            </div>
+            @if (porPessoa(); as pp) {
+              <p class="rounded-md bg-slate-50 px-3 py-2 text-center text-sm">
+                <strong>{{ pp | currency: 'BRL' }}</strong> por pessoa
+              </p>
+            }
+          </dl>
+
+          <!-- Pagamentos -->
+          <h3 class="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
+          <div class="mt-2 grid grid-cols-4 gap-1.5">
+            @for (f of formas; track f) {
+              <button type="button" (click)="adicionarPagamento(f)" class="rounded-md border border-slate-300 px-1 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50">
+                + {{ rotuloForma[f] }}
+              </button>
+            }
+          </div>
+          <ul class="mt-3 space-y-2">
+            @for (p of pagamentos(); track $index; let i = $index) {
+              <li class="flex items-center gap-2">
+                <select [value]="p.forma" (change)="alterarPagamento(i, { forma: $any(valor($event)) })" aria-label="Forma de pagamento"
+                  class="rounded-md border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-500">
+                  @for (f of formas; track f) { <option [value]="f" [selected]="f === p.forma">{{ rotuloForma[f] }}</option> }
+                </select>
+                <input type="number" inputmode="decimal" min="0.01" step="0.01" [value]="p.valor ?? ''"
+                  (input)="alterarPagamento(i, { valor: numero($event) })" aria-label="Valor"
+                  class="w-full min-w-0 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+                <button type="button" (click)="removerPagamento(i)" class="px-1 text-slate-400 hover:text-red-700" aria-label="Remover pagamento">✕</button>
+              </li>
+            }
+          </ul>
+          @if (restante() > 0) {
+            <p class="mt-3 flex justify-between text-sm font-medium text-amber-700"><span>Falta</span><span>{{ restante() | currency: 'BRL' }}</span></p>
+          }
+          @if (troco() > 0) {
+            <p class="mt-3 flex justify-between text-base font-semibold text-emerald-700"><span>Troco</span><span>{{ troco() | currency: 'BRL' }}</span></p>
+          }
+          @if (problemaFechamento(); as m) {
+            <p class="mt-3 text-xs text-red-600">{{ m }}</p>
+          }
+          @if (erroFechar(); as m) {
+            <div class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              {{ m }}
+              @if (erroDeEstoque()) {
+                <a routerLink="/estoque/movimentacoes/nova" class="mt-1 block font-medium text-red-800 underline">Registrar entrada no estoque</a>
+              }
+            </div>
+          }
+          <button
+            type="button"
+            (click)="fechar()"
+            [disabled]="!podeFechar()"
+            class="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {{ fechando() ? 'Fechando...' : 'Confirmar fechamento · ' + (total() | currency: 'BRL') }}
+          </button>
+          <p class="mt-2 text-center text-xs text-slate-400">Ao fechar, os itens saem do estoque.</p>
+        </div>
+      } @else {
+        <!-- Cancelamento -->
+        <div class="rounded-xl border border-red-200 bg-white p-5 shadow-sm">
+          <h2 class="text-base font-semibold text-slate-900">Cancelar comanda {{ c.numero }}</h2>
+          <p class="mt-1 text-sm text-slate-500">Nada será cobrado e o estoque não muda.</p>
+          <label for="motivo" class="mt-4 block text-sm font-medium text-slate-700">Motivo</label>
+          <textarea id="motivo" rows="3" maxlength="500" [value]="motivoCancelamento()" (input)="motivoCancelamento.set(valor($event))"
+            placeholder="Ex.: cliente desistiu, comanda aberta por engano..." class="campo mt-1"></textarea>
+          @if (erroCancelar(); as m) { <p class="mt-2 text-xs text-red-600">{{ m }}</p> }
+          <div class="mt-4 flex gap-2">
+            <button type="button" (click)="painel.set('resumo')" class="flex-1 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Voltar</button>
+            <button type="button" (click)="cancelar()" [disabled]="cancelando()" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-70">
+              {{ cancelando() ? 'Cancelando...' : 'Cancelar comanda' }}
+            </button>
+          </div>
+        </div>
+      }
+    </aside>
+  </div>
+}

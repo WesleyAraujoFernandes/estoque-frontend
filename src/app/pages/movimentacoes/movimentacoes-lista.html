@@ -1,0 +1,181 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-sm text-slate-500">Estoque</p>
+    <h1 class="text-2xl font-semibold text-slate-900">Movimentações</h1>
+    <p class="mt-1 text-sm text-slate-500">Entradas, saídas e ajustes de inventário, dos mais recentes para os mais antigos.</p>
+  </div>
+  <a
+    routerLink="nova"
+    [queryParams]="produto() ? { produtoId: produto()!.id } : {}"
+    class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+  >
+    <span class="text-lg leading-none">+</span> Nova movimentação
+  </a>
+</div>
+
+@if (aviso(); as msg) {
+  <div class="mt-6 flex items-start justify-between gap-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+    <span>{{ msg }}</span>
+    <button type="button" class="text-emerald-700 hover:text-emerald-900" (click)="aviso.set(null)" aria-label="Fechar">✕</button>
+  </div>
+}
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ msg }}</div>
+}
+
+<!-- Filtros -->
+<div class="mt-6 flex flex-wrap items-center gap-3">
+  <div class="w-full sm:w-80">
+    <app-seletor-produto
+      [produto]="produto()"
+      (produtoChange)="escolherProduto($event)"
+      [compacto]="true"
+      placeholder="Filtrar por produto"
+    />
+  </div>
+  <select
+    (change)="escolherTipo($event)"
+    class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+    aria-label="Filtrar por tipo"
+  >
+    <option value="" [selected]="!tipo()">Todos os tipos</option>
+    @for (t of tipos; track t) {
+      <option [value]="t" [selected]="tipo() === t">{{ rotuloTipo[t] }}</option>
+    }
+  </select>
+  <div class="flex items-center gap-2 text-sm text-slate-600">
+    <label for="dataInicio" class="sr-only">De</label>
+    <input
+      id="dataInicio"
+      type="date"
+      [value]="dataInicio()"
+      (change)="escolherData('inicio', $event)"
+      class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+      [class.border-red-400]="periodoInvalido()"
+    />
+    <span>até</span>
+    <label for="dataFim" class="sr-only">Até</label>
+    <input
+      id="dataFim"
+      type="date"
+      [value]="dataFim()"
+      (change)="escolherData('fim', $event)"
+      class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+      [class.border-red-400]="periodoInvalido()"
+    />
+  </div>
+  @if (filtrando()) {
+    <button type="button" (click)="limparFiltros()" class="text-sm font-medium text-slate-500 hover:text-slate-800">Limpar filtros</button>
+  }
+</div>
+@if (periodoInvalido()) {
+  <p class="mt-2 text-xs text-red-600">A data final não pode ser anterior à inicial.</p>
+}
+
+<!-- Tabela -->
+<div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="overflow-x-auto" [class.opacity-60]="carregando() && movimentacoes().length > 0">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Data</th>
+          <th class="px-4 py-3">Produto</th>
+          <th class="px-4 py-3">Tipo</th>
+          <th class="px-4 py-3 text-right">Quantidade</th>
+          <th class="hidden px-4 py-3 text-right sm:table-cell">Saldo</th>
+          <th class="hidden px-4 py-3 lg:table-cell">Documento / observação</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @if (carregando() && !pagina()) {
+          @for (i of [1, 2, 3]; track i) {
+            <tr>
+              <td colspan="6" class="px-4 py-4"><div class="h-5 animate-pulse rounded bg-slate-100"></div></td>
+            </tr>
+          }
+        } @else {
+          @for (m of movimentacoes(); track m.id) {
+            @let v = variacao(m);
+            <tr class="align-top hover:bg-slate-50">
+              <td class="px-4 py-3 whitespace-nowrap text-slate-600">
+                {{ m.dataMovimentacao | date: 'dd/MM/yyyy' }}
+                <span class="block text-xs text-slate-400">{{ m.dataMovimentacao | date: 'HH:mm' }}</span>
+              </td>
+              <td class="px-4 py-3">
+                <p class="font-medium text-slate-900">{{ m.produtoNome }}</p>
+                <p class="font-mono text-xs text-slate-500">{{ m.produtoSku }}</p>
+              </td>
+              <td class="px-4 py-3">
+                <span
+                  class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
+                  [class]="
+                    m.tipo === 'ENTRADA'
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : m.tipo === 'SAIDA'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-sky-100 text-sky-700'
+                  "
+                  >{{ rotuloTipo[m.tipo] }}</span
+                >
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                <span class="font-medium" [class]="v > 0 ? 'text-emerald-700' : v < 0 ? 'text-amber-800' : 'text-slate-500'">
+                  {{ v > 0 ? '+' : v < 0 ? '−' : '±' }}{{ (v < 0 ? -v : v) | number }}
+                </span>
+                @if (m.tipo === 'AJUSTE') {
+                  <span class="block text-xs text-slate-400">contado: {{ m.quantidade | number }}</span>
+                }
+                @if (m.custoUnitario !== null) {
+                  <span class="block text-xs text-slate-400">{{ m.custoUnitario | currency: 'BRL' }} / un.</span>
+                }
+              </td>
+              <td class="hidden px-4 py-3 text-right whitespace-nowrap text-slate-600 sm:table-cell">
+                {{ m.saldoAnterior | number }} → <span class="font-medium text-slate-900">{{ m.saldoPosterior | number }}</span>
+              </td>
+              <td class="hidden max-w-xs px-4 py-3 text-slate-600 lg:table-cell">
+                @if (m.documento) { <p class="font-medium text-slate-700">{{ m.documento }}</p> }
+                @if (m.observacao) { <p class="line-clamp-2 text-slate-500" [title]="m.observacao">{{ m.observacao }}</p> }
+                @if (!m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-10 text-center text-slate-500">
+                {{ filtrando() ? 'Nenhuma movimentação encontrada com esses filtros.' : 'Nenhuma movimentação registrada.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pagina(); as pg) {
+    @if (pg.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+        <span>{{ pg.page * pg.size + 1 }}–{{ pg.page * pg.size + pg.content.length }} de {{ pg.totalElements }} movimentações</span>
+        @if (pg.totalPages > 1) {
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="irParaPagina(pg.page - 1)"
+              [disabled]="pg.page === 0 || carregando()"
+              class="rounded-md border border-slate-300 px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Anterior
+            </button>
+            <span>Página {{ pg.page + 1 }} de {{ pg.totalPages }}</span>
+            <button
+              type="button"
+              (click)="irParaPagina(pg.page + 1)"
+              [disabled]="pg.page + 1 >= pg.totalPages || carregando()"
+              class="rounded-md border border-slate-300 px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Próxima
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

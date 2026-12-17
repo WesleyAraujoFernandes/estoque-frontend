@@ -57,6 +57,109 @@ export const routes: Routes = [
           },
         ],
       },
+      {
+        // Atendimento: qualquer perfil abre, lança, fecha e cancela.
+        path: 'comandas',
+        children: [
+          {
+            path: '',
+            title: 'Comandas · StockOnYou',
+            loadComponent: () => import('./pages/comandas/comandas-painel').then((m) => m.ComandasPainel),
+          },
+          {
+            path: ':id',
+            title: 'Comanda · StockOnYou',
+            loadComponent: () => import('./pages/comandas/comanda-detalhe').then((m) => m.ComandaDetalhe),
+          },
+        ],
+      },
+      {
+        // Consultar e registrar: qualquer perfil.
+        path: 'estoque/movimentacoes',
+        children: [
+          {
+            path: '',
+            title: 'Movimentações · StockOnYou',
+            loadComponent: () =>
+              import('./pages/movimentacoes/movimentacoes-lista').then((m) => m.MovimentacoesLista),
+          },
+          {
+            path: 'nova',
+            title: 'Nova movimentação · StockOnYou',
+            loadComponent: () =>
+              import('./pages/movimentacoes/movimentacao-form').then((m) => m.MovimentacaoForm),
+          },
+        ],
+      },
+      {
+        // Consulta: qualquer perfil. Cadastro e edição: ADMIN e GERENTE.
+        path: 'cadastros/produtos',
+        children: [
+          {
+            path: '',
+            title: 'Produtos · StockOnYou',
+            loadComponent: () => import('./pages/produtos/produtos-lista').then((m) => m.ProdutosLista),
+          },
+          {
+            path: 'novo',
+            canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+            title: 'Novo produto · StockOnYou',
+            loadComponent: () => import('./pages/produtos/produto-form').then((m) => m.ProdutoForm),
+          },
+          {
+            path: ':id',
+            canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+            title: 'Editar produto · StockOnYou',
+            loadComponent: () => import('./pages/produtos/produto-form').then((m) => m.ProdutoForm),
+          },
+        ],
+      },
+      {
+        path: 'cadastros/fornecedores',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        children: [
+          {
+            path: '',
+            title: 'Fornecedores · StockOnYou',
+            loadComponent: () =>
+              import('./pages/fornecedores/fornecedores-lista').then((m) => m.FornecedoresLista),
+          },
+          {
+            path: 'novo',
+            title: 'Novo fornecedor · StockOnYou',
+            loadComponent: () => import('./pages/fornecedores/fornecedor-form').then((m) => m.FornecedorForm),
+          },
+          {
+            path: ':id',
+            title: 'Editar fornecedor · StockOnYou',
+            loadComponent: () => import('./pages/fornecedores/fornecedor-form').then((m) => m.FornecedorForm),
+          },
+        ],
+      },
+      {
+        path: 'cadastros/tipos-produto',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        children: [
+          {
+            path: '',
+            title: 'Tipos de produto · StockOnYou',
+            loadComponent: () =>
+              import('./pages/tipos-produto/tipos-produto-lista').then((m) => m.TiposProdutoLista),
+          },
+          {
+            path: 'novo',
+            title: 'Novo tipo de produto · StockOnYou',
+            loadComponent: () =>
+              import('./pages/tipos-produto/tipo-produto-form').then((m) => m.TipoProdutoForm),
+          },
+          {
+            path: ':id',
+            title: 'Editar tipo de produto · StockOnYou',
+            loadComponent: () =>
+              import('./pages/tipos-produto/tipo-produto-form').then((m) => m.TipoProdutoForm),
+          },
+        ],
+      },
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
     ],
   },
