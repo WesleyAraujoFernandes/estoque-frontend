@@ -115,6 +115,26 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'relatorios',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'vendas' },
+          ...(
+            [
+              ['vendas', 'Vendas'],
+              ['produtos', 'Mais vendidos'],
+              ['estoque', 'Posição do estoque'],
+              ['cancelamentos', 'Cancelamentos e ajustes'],
+            ] as const
+          ).map(([aba, titulo]) => ({
+            path: aba,
+            title: `${titulo} · Relatórios · StockOnYou`,
+            data: { aba },
+            loadComponent: () => import('./pages/relatorios/relatorios').then((m) => m.Relatorios),
+          })),
+        ],
+      },
+      {
         path: 'cadastros/fornecedores',
         canActivate: [perfilGuard('ADMIN', 'GERENTE')],
         children: [

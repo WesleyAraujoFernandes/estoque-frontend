@@ -1,0 +1,382 @@
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { Component, WritableSignal, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Observable, catchError, defer, map, of, switchMap } from 'rxjs';
+
+import { ROTULO_FORMA } from '../../core/comandas/comandas.service';
+import { baixarCsv, dataCsv, dataHoraCsv } from '../../core/csv';
+import { mensagemDeErro } from '../../core/http-erro';
+import { ROTULO_UNIDADE } from '../../core/produtos/produtos.service';
+import {
+  CancelamentosRelatorio,
+  EstoqueRelatorio,
+  ProdutosVendidosRelatorio,
+  RelatoriosService,
+  VendasRelatorio,
+} from '../../core/relatorios/relatorios.service';
+import { TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+
+export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'cancelamentos';
+
+/** Estado de uma consulta: carregando, erro ou dados. */
+interface Estado<T> {
+  carregando: boolean;
+  erro: string | null;
+  dados: T | null;
+}
+
+/** Ponto do gráfico de vendas: um dia, ou um mês quando o período passa de 62 dias. */
+interface PontoVendas {
+  rotulo: string;
+  rotuloCurto: string;
+  comandas: number;
+  faturamento: number;
+}
+
+/** Data local (não UTC) em yyyy-MM-dd. */
+function isoLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function deIso(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(a, m - 1, d);
+}
+
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Relatórios (/relatorios/:aba, só ADMIN e GERENTE). O período fica na URL
+ * (?dataInicio=&dataFim=), para recarregar ou compartilhar o link mostrando o mesmo relatório.
+ */
+@Component({
+  selector: 'app-relatorios',
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, RouterLinkActive],
+  templateUrl: './relatorios.html',
+})
+export class Relatorios {
+  private readonly service = inject(RelatoriosService);
+  private readonly router = inject(Router);
+
+  /** Vem de data.aba da rota. */
+  readonly aba = input<AbaRelatorio>('vendas');
+  readonly dataInicio = input<string>();
+  readonly dataFim = input<string>();
+  readonly categoriaId = input<string>();
+  readonly abaixo = input<string>();
+
+  protected readonly rotuloForma = ROTULO_FORMA;
+  protected readonly rotuloUnidade = ROTULO_UNIDADE;
+  protected readonly abas: { id: AbaRelatorio; rotulo: string }[] = [
+    { id: 'vendas', rotulo: 'Vendas' },
+    { id: 'produtos', rotulo: 'Mais vendidos' },
+    { id: 'estoque', rotulo: 'Posição do estoque' },
+    { id: 'cancelamentos', rotulo: 'Cancelamentos e ajustes' },
+  ];
+
+  protected readonly tipos = toSignal(inject(TiposProdutoService).listar().pipe(catchError(() => of([]))), {
+    initialValue: [],
+  });
+
+  // ---------- Filtros ----------
+  protected readonly hoje = isoLocal(new Date());
+  private readonly inicioDoMes = isoLocal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+
+  /** Período em vigor (da URL; padrão: mês atual até hoje). */
+  protected readonly periodo = computed(() => {
+    const ini = this.dataInicio();
+    const fim = this.dataFim();
+    return ini && fim && DATA_VALIDA.test(ini) && DATA_VALIDA.test(fim)
+      ? { dataInicio: ini, dataFim: fim }
+      : { dataInicio: this.inicioDoMes, dataFim: this.hoje };
+  });
+  protected readonly categoria = computed(() => Number(this.categoriaId()) || null);
+  protected readonly somenteAbaixo = computed(() => this.abaixo() === '1');
+
+  /** Rascunho dos campos de data até clicar em "Aplicar". */
+  protected readonly rascunhoInicio = signal('');
+  protected readonly rascunhoFim = signal('');
+  protected readonly erroPeriodo = signal<string | null>(null);
+
+  protected readonly atalhos = [
+    { rotulo: 'Hoje', periodo: () => ({ dataInicio: this.hoje, dataFim: this.hoje }) },
+    {
+      rotulo: '7 dias',
+      periodo: () => {
+        const d = new Date();
+        d.setDate(d.getDate() - 6);
+        return { dataInicio: isoLocal(d), dataFim: this.hoje };
+      },
+    },
+    { rotulo: 'Este mês', periodo: () => ({ dataInicio: this.inicioDoMes, dataFim: this.hoje }) },
+    {
+      rotulo: 'Mês passado',
+      periodo: () => {
+        const n = new Date();
+        return {
+          dataInicio: isoLocal(new Date(n.getFullYear(), n.getMonth() - 1, 1)),
+          dataFim: isoLocal(new Date(n.getFullYear(), n.getMonth(), 0)),
+        };
+      },
+    },
+  ];
+
+  // ---------- Dados ----------
+  private readonly consulta = computed(() => ({
+    aba: this.aba(),
+    periodo: this.periodo(),
+    categoria: this.categoria(),
+    somenteAbaixo: this.somenteAbaixo(),
+  }));
+
+  protected readonly vendas = signal<Estado<VendasRelatorio>>({ carregando: false, erro: null, dados: null });
+  protected readonly produtos = signal<Estado<ProdutosVendidosRelatorio>>({ carregando: false, erro: null, dados: null });
+  protected readonly estoque = signal<Estado<EstoqueRelatorio>>({ carregando: false, erro: null, dados: null });
+  protected readonly cancelamentos = signal<Estado<CancelamentosRelatorio>>({ carregando: false, erro: null, dados: null });
+
+  constructor() {
+    effect(() => {
+      const p = this.periodo();
+      untracked(() => {
+        this.rascunhoInicio.set(p.dataInicio);
+        this.rascunhoFim.set(p.dataFim);
+        this.erroPeriodo.set(null);
+      });
+    });
+
+    // switchMap: trocar de aba ou período no meio de uma consulta descarta a resposta antiga.
+    toObservable(this.consulta)
+      .pipe(
+        switchMap((c) => {
+          switch (c.aba) {
+            case 'produtos':
+              return this.carregar(this.produtos, this.service.produtosVendidos(c.periodo));
+            case 'estoque':
+              return this.carregar(this.estoque, this.service.estoque(c.categoria, c.somenteAbaixo));
+            case 'cancelamentos':
+              return this.carregar(this.cancelamentos, this.service.cancelamentos(c.periodo));
+            default:
+              return this.carregar(this.vendas, this.service.vendas(c.periodo));
+          }
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
+
+  /** Marca "carregando" (mantendo os dados anteriores na tela) e guarda o resultado ou o erro. */
+  private carregar<T>(alvo: WritableSignal<Estado<T>>, req: Observable<T>): Observable<unknown> {
+    return defer(() => {
+      alvo.update((s) => ({ ...s, carregando: true, erro: null }));
+      return req.pipe(
+        map((dados) => alvo.set({ carregando: false, erro: null, dados })),
+        catchError((e) => {
+          alvo.update((s) => ({ ...s, carregando: false, erro: mensagemDeErro(e, 'Não foi possível gerar o relatório.') }));
+          return of(null);
+        }),
+      );
+    });
+  }
+
+  // ---------- Filtros: ações ----------
+
+  protected aplicarPeriodo(): void {
+    const ini = this.rascunhoInicio();
+    const fim = this.rascunhoFim();
+    if (!ini || !fim) {
+      this.erroPeriodo.set('Informe as duas datas.');
+      return;
+    }
+    if (fim < ini) {
+      this.erroPeriodo.set('A data final é anterior à inicial.');
+      return;
+    }
+    if ((deIso(fim).getTime() - deIso(ini).getTime()) / 86_400_000 + 1 > 367) {
+      this.erroPeriodo.set('Escolha um período de até um ano.');
+      return;
+    }
+    this.navegar({ dataInicio: ini, dataFim: fim });
+  }
+
+  protected usarAtalho(periodo: { dataInicio: string; dataFim: string }): void {
+    this.navegar(periodo);
+  }
+
+  protected atalhoAtivo(periodo: { dataInicio: string; dataFim: string }): boolean {
+    const p = this.periodo();
+    return p.dataInicio === periodo.dataInicio && p.dataFim === periodo.dataFim;
+  }
+
+  protected filtrarEstoque(mudanca: { categoriaId?: string | null; abaixo?: string | null }): void {
+    this.navegar(mudanca);
+  }
+
+  private navegar(queryParams: Record<string, string | null>): void {
+    this.router.navigate([], { queryParams, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected valor(evento: Event): string {
+    return (evento.target as HTMLInputElement | HTMLSelectElement).value;
+  }
+
+  protected marcado(evento: Event): boolean {
+    return (evento.target as HTMLInputElement).checked;
+  }
+
+  protected imprimir(): void {
+    window.print();
+  }
+
+  // ---------- Vendas: gráfico ----------
+
+  /** Por dia até 62 dias; acima disso, por mês (barras finas demais não se leem). */
+  protected readonly pontosVendas = computed<PontoVendas[]>(() => {
+    const dias = this.vendas().dados?.porDia ?? [];
+    if (dias.length <= 62) {
+      return dias.map((d) => {
+        const dt = deIso(d.data);
+        return {
+          rotulo: `${DIAS_SEMANA[dt.getDay()]}, ${dataCsv(d.data)}`,
+          rotuloCurto: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
+          comandas: d.comandas,
+          faturamento: d.faturamento,
+        };
+      });
+    }
+    const meses = new Map<string, PontoVendas>();
+    for (const d of dias) {
+      const dt = deIso(d.data);
+      const chave = d.data.slice(0, 7);
+      const m = meses.get(chave) ?? {
+        rotulo: `${MESES[dt.getMonth()]}/${dt.getFullYear()}`,
+        rotuloCurto: `${MESES[dt.getMonth()]}/${String(dt.getFullYear()).slice(2)}`,
+        comandas: 0,
+        faturamento: 0,
+      };
+      m.comandas += d.comandas;
+      m.faturamento = Math.round((m.faturamento + d.faturamento) * 100) / 100;
+      meses.set(chave, m);
+    }
+    return [...meses.values()];
+  });
+  protected readonly porMes = computed(() => (this.vendas().dados?.porDia.length ?? 0) > 62);
+  protected readonly maiorFaturamento = computed(() => Math.max(0, ...this.pontosVendas().map((p) => p.faturamento)));
+  /** Índice da barra sob o mouse/foco (tooltip). */
+  protected readonly barraAtiva = signal<number | null>(null);
+  /** Rótulos do eixo x: primeiro, meio e último, sem amontoar. */
+  protected readonly indicesRotulo = computed(() => {
+    const n = this.pontosVendas().length;
+    return new Set(n <= 8 ? [...Array(n).keys()] : [0, Math.floor((n - 1) / 2), n - 1]);
+  });
+
+  protected altura(v: number): number {
+    const max = this.maiorFaturamento();
+    return max > 0 ? (v / max) * 100 : 0;
+  }
+
+  protected readonly totalRecebido = computed(() =>
+    (this.vendas().dados?.porForma ?? []).reduce((s, f) => s + f.valor, 0),
+  );
+
+  // ---------- Cancelamentos ----------
+
+  protected estornadas(r: CancelamentosRelatorio): number {
+    return r.comandas.filter((c) => c.estornada).length;
+  }
+
+  protected valorRetirado(r: CancelamentosRelatorio): number {
+    return r.itensRetirados.reduce((s, i) => s + i.valorRetirado, 0);
+  }
+
+  // ---------- CSV ----------
+
+  private sufixo(): string {
+    const p = this.periodo();
+    return `${p.dataInicio}_a_${p.dataFim}`;
+  }
+
+  protected exportar(): void {
+    switch (this.aba()) {
+      case 'vendas': {
+        const v = this.vendas().dados;
+        if (!v) return;
+        baixarCsv(
+          `vendas_${this.sufixo()}`,
+          ['Data', 'Comandas', 'Faturamento (R$)'],
+          v.porDia.map((d) => [dataCsv(d.data), d.comandas, d.faturamento]),
+        );
+        return;
+      }
+      case 'produtos': {
+        const r = this.produtos().dados;
+        if (!r) return;
+        baixarCsv(
+          `mais-vendidos_${this.sufixo()}`,
+          ['Posição', 'SKU', 'Produto', 'Tipo', 'Unidade', 'Quantidade', 'Faturamento (R$)', 'Custo estimado (R$)', 'Margem (R$)', 'Margem (%)'],
+          r.produtos.map((p, i) => [
+            i + 1, p.sku, p.nome, p.categoria, ROTULO_UNIDADE[p.unidade], p.quantidade,
+            p.faturamento, p.custoEstimado, p.margem, p.margemPercentual,
+          ]),
+        );
+        return;
+      }
+      case 'estoque': {
+        const r = this.estoque().dados;
+        if (!r) return;
+        baixarCsv(
+          `estoque_${this.hoje}`,
+          ['SKU', 'Produto', 'Tipo', 'Unidade', 'Saldo', 'Mínimo', 'Abaixo do mínimo', 'Preço de custo (R$)', 'Preço de venda (R$)', 'Valor a custo (R$)', 'Valor a venda (R$)'],
+          r.itens.map((p) => [
+            p.sku, p.nome, p.categoria, ROTULO_UNIDADE[p.unidade], p.quantidade, p.estoqueMinimo,
+            p.abaixoDoMinimo, p.precoCusto, p.precoVenda, p.valorCusto, p.valorVenda,
+          ]),
+        );
+        return;
+      }
+      case 'cancelamentos': {
+        const r = this.cancelamentos().dados;
+        if (!r) return;
+        // Um arquivo só, com uma coluna "Tipo" para separar as três listas.
+        const linhas = [
+          ...r.comandas.map((c) => [
+            c.estornada ? 'Venda estornada' : 'Comanda cancelada', dataHoraCsv(c.canceladaEm), `Comanda ${c.numero}`,
+            null, null, null, c.valor, c.motivo, c.canceladaPor,
+          ]),
+          ...r.itensRetirados.map((i) => [
+            i.quantidadeNova === 0 ? 'Item cancelado' : 'Item diminuído', dataHoraCsv(i.quando), `Comanda ${i.numeroComanda}`,
+            i.produto, i.quantidadeAnterior, i.quantidadeNova, i.valorRetirado, null, i.usuario,
+          ]),
+          ...r.ajustes.map((a) => [
+            'Ajuste de estoque', dataHoraCsv(a.data), null, `${a.sku} ${a.produto}`, a.saldoAnterior, a.saldoPosterior,
+            a.valorCusto, a.observacao, null,
+          ]),
+        ];
+        baixarCsv(
+          `cancelamentos-ajustes_${this.sufixo()}`,
+          ['Tipo', 'Data', 'Comanda', 'Produto', 'Qtd. antes', 'Qtd. depois', 'Valor (R$)', 'Motivo / observação', 'Usuário'],
+          linhas,
+        );
+        return;
+      }
+    }
+  }
+
+  protected readonly podeExportar = computed(() => {
+    switch (this.aba()) {
+      case 'vendas':
+        return !!this.vendas().dados;
+      case 'produtos':
+        return !!this.produtos().dados?.produtos.length;
+      case 'estoque':
+        return !!this.estoque().dados?.itens.length;
+      default: {
+        const r = this.cancelamentos().dados;
+        return !!r && r.comandas.length + r.itensRetirados.length + r.ajustes.length > 0;
+      }
+    }
+  });
+}

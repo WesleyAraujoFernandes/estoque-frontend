@@ -1,0 +1,536 @@
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold text-slate-900">Relatórios</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      @if (aba() === 'estoque') {
+        Posição atual · {{ hoje | date: 'dd/MM/yyyy' }}
+      } @else {
+        {{ periodo().dataInicio | date: 'dd/MM/yyyy' }} a {{ periodo().dataFim | date: 'dd/MM/yyyy' }}
+      }
+    </p>
+  </div>
+  <div class="flex gap-2 print:hidden">
+    <button type="button" (click)="imprimir()" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      Imprimir
+    </button>
+    <button
+      type="button"
+      (click)="exportar()"
+      [disabled]="!podeExportar()"
+      class="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+    >
+      Exportar CSV
+    </button>
+  </div>
+</div>
+
+<!-- Abas -->
+<nav class="mt-5 flex gap-1 overflow-x-auto border-b border-slate-200 print:hidden" aria-label="Relatórios">
+  @for (a of abas; track a.id) {
+    <a
+      [routerLink]="['/relatorios', a.id]"
+      queryParamsHandling="preserve"
+      routerLinkActive="border-emerald-600 text-slate-900"
+      [routerLinkActiveOptions]="{ exact: false }"
+      ariaCurrentWhenActive="page"
+      class="-mb-px whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-slate-500 hover:text-slate-800"
+    >
+      {{ a.rotulo }}
+    </a>
+  }
+</nav>
+
+<!-- Filtros (uma linha, acima dos dados) -->
+<div class="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+  @if (aba() !== 'estoque') {
+    <div class="flex flex-wrap gap-1">
+      @for (at of atalhos; track at.rotulo) {
+        @let p = at.periodo();
+        <button
+          type="button"
+          (click)="usarAtalho(p)"
+          [attr.aria-pressed]="atalhoAtivo(p)"
+          [class]="atalhoAtivo(p) ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'"
+          class="rounded-full border px-3 py-1 text-sm font-medium"
+        >
+          {{ at.rotulo }}
+        </button>
+      }
+    </div>
+    <form class="flex flex-wrap items-end gap-2" (submit)="$event.preventDefault(); aplicarPeriodo()">
+      <div>
+        <label for="rel-inicio" class="block text-xs font-medium text-slate-500">De</label>
+        <input id="rel-inicio" type="date" [value]="rascunhoInicio()" (input)="rascunhoInicio.set(valor($event))" class="campo mt-0.5 py-1.5" />
+      </div>
+      <div>
+        <label for="rel-fim" class="block text-xs font-medium text-slate-500">Até</label>
+        <input id="rel-fim" type="date" [value]="rascunhoFim()" (input)="rascunhoFim.set(valor($event))" class="campo mt-0.5 py-1.5" />
+      </div>
+      <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Aplicar</button>
+    </form>
+    @if (erroPeriodo(); as m) {
+      <p class="w-full text-xs text-red-600">{{ m }}</p>
+    }
+  } @else {
+    <div>
+      <label for="rel-tipo" class="block text-xs font-medium text-slate-500">Tipo de produto</label>
+      <select id="rel-tipo" (change)="filtrarEstoque({ categoriaId: valor($event) || null })" class="campo mt-0.5 py-1.5">
+        <option value="" [selected]="!categoria()">Todos</option>
+        @for (t of tipos(); track t.id) {
+          <option [value]="t.id" [selected]="t.id === categoria()">{{ t.nome }}</option>
+        }
+      </select>
+    </div>
+    <label class="inline-flex cursor-pointer items-center gap-2 pb-2 text-sm text-slate-700">
+      <input type="checkbox" [checked]="somenteAbaixo()" (change)="filtrarEstoque({ abaixo: marcado($event) ? '1' : null })" class="h-4 w-4 accent-emerald-600" />
+      Só no mínimo ou abaixo
+    </label>
+  }
+</div>
+
+@switch (aba()) {
+  <!-- ======================= VENDAS ======================= -->
+  @case ('vendas') {
+    @let e = vendas();
+    @if (e.erro) { <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ e.erro }}</div> }
+    @if (e.dados; as v) {
+      <div class="mt-6 transition-opacity" [class.opacity-50]="e.carregando">
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Faturamento</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ v.faturamento | currency: 'BRL' }}</p>
+            <p class="mt-1 text-xs text-slate-500">Itens {{ v.subtotal | currency: 'BRL' }} + taxa {{ v.taxaServico | currency: 'BRL' }} − descontos {{ v.descontos | currency: 'BRL' }}</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Comandas fechadas</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ v.comandas | number }}</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Ticket médio</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ v.ticketMedio | currency: 'BRL' }}</p>
+            <p class="mt-1 text-xs text-slate-500">por comanda</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Taxa de serviço</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ v.taxaServico | currency: 'BRL' }}</p>
+            <p class="mt-1 text-xs text-slate-500">já incluída no faturamento</p>
+          </article>
+        </section>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-3">
+          <!-- Gráfico: faturamento por dia (ou mês) -->
+          <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+            <div class="flex items-baseline justify-between gap-3">
+              <h2 class="text-base font-semibold text-slate-900">Faturamento por {{ porMes() ? 'mês' : 'dia' }}</h2>
+              <p class="text-sm text-slate-600" aria-live="polite">
+                @if (barraAtiva() !== null) {
+                  @let b = pontosVendas()[barraAtiva()!];
+                  <span class="font-medium text-slate-900">{{ b.rotulo }}</span> ·
+                  {{ b.comandas }} {{ b.comandas === 1 ? 'comanda' : 'comandas' }} · <span class="font-medium text-slate-900">{{ b.faturamento | currency: 'BRL' }}</span>
+                } @else {
+                  <span class="text-slate-400">Passe o mouse nas barras</span>
+                }
+              </p>
+            </div>
+            @if (maiorFaturamento() > 0) {
+              <div class="mt-4 flex gap-2">
+                <!-- eixo y: só o topo e o zero -->
+                <div class="flex h-48 flex-col justify-between text-right text-[11px] tabular-nums text-slate-400" aria-hidden="true">
+                  <span class="-mt-1.5">{{ maiorFaturamento() | currency: 'BRL' : 'symbol' : '1.0-0' }}</span>
+                  <span class="-mb-1.5">R$ 0</span>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="relative h-48 border-b border-t border-dashed border-b-slate-300 border-t-slate-200" role="list" aria-label="Faturamento por período">
+                    <div class="absolute inset-0 flex items-end gap-[2px]">
+                      @for (p of pontosVendas(); track $index; let i = $index) {
+                        <div
+                          role="listitem"
+                          tabindex="0"
+                          [attr.aria-label]="p.rotulo + ': ' + (p.faturamento | currency: 'BRL') + ', ' + p.comandas + ' comandas'"
+                          (mouseenter)="barraAtiva.set(i)"
+                          (mouseleave)="barraAtiva.set(null)"
+                          (focus)="barraAtiva.set(i)"
+                          (blur)="barraAtiva.set(null)"
+                          class="group flex h-full min-w-0 flex-1 cursor-default items-end outline-none"
+                        >
+                          <div
+                            class="w-full rounded-t-[4px] transition-colors"
+                            [class]="barraAtiva() === i ? 'bg-emerald-800' : 'bg-emerald-600'"
+                            [style.height.%]="altura(p.faturamento)"
+                            [style.min-height.px]="p.faturamento > 0 ? 2 : 0"
+                          ></div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                  <div class="mt-1 flex gap-[2px] text-[11px] text-slate-400" aria-hidden="true">
+                    @for (p of pontosVendas(); track $index; let i = $index) {
+                      <span class="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center" [class.text-transparent]="!indicesRotulo().has(i)">
+                        {{ p.rotuloCurto }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <p class="mt-4 rounded-md bg-slate-50 px-3 py-10 text-center text-sm text-slate-500">Nenhuma venda fechada no período.</p>
+            }
+          </section>
+
+          <!-- Formas de pagamento -->
+          <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 class="text-base font-semibold text-slate-900">Formas de pagamento</h2>
+            @if (v.porForma.length) {
+              <ul class="mt-4 space-y-3 text-sm">
+                @for (f of v.porForma; track f.forma) {
+                  @let pct = totalRecebido() > 0 ? (f.valor / totalRecebido()) * 100 : 0;
+                  <li>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-slate-700">{{ rotuloForma[f.forma] }}</span>
+                      <span class="tabular-nums text-slate-900">{{ f.valor | currency: 'BRL' }} <span class="text-slate-500">· {{ pct | number: '1.0-0' }}%</span></span>
+                    </div>
+                    <div class="mt-1 h-1.5 rounded-full bg-slate-100" aria-hidden="true">
+                      <div class="h-1.5 rounded-full bg-emerald-600" [style.width.%]="pct"></div>
+                    </div>
+                  </li>
+                }
+              </ul>
+              <p class="mt-4 text-xs text-slate-500">O troco já foi descontado do dinheiro.</p>
+            } @else {
+              <p class="mt-4 text-sm text-slate-500">Sem pagamentos no período.</p>
+            }
+          </section>
+        </div>
+
+        <!-- Tabela (versão em texto do gráfico) -->
+        @if (v.comandas > 0) {
+          <section class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Vendas por {{ porMes() ? 'mês' : 'dia' }}</h2>
+            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-5 py-2">{{ porMes() ? 'Mês' : 'Dia' }}</th>
+                  <th scope="col" class="px-5 py-2 text-right">Comandas</th>
+                  <th scope="col" class="px-5 py-2 text-right">Faturamento</th>
+                  <th scope="col" class="px-5 py-2 text-right">Ticket médio</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (p of pontosVendas(); track $index) {
+                  @if (p.comandas > 0) {
+                    <tr>
+                      <td class="px-5 py-2 text-slate-700">{{ p.rotulo }}</td>
+                      <td class="px-5 py-2 text-right tabular-nums">{{ p.comandas }}</td>
+                      <td class="px-5 py-2 text-right tabular-nums font-medium">{{ p.faturamento | currency: 'BRL' }}</td>
+                      <td class="px-5 py-2 text-right tabular-nums text-slate-600">{{ p.faturamento / p.comandas | currency: 'BRL' }}</td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </section>
+        }
+        <p class="mt-3 text-xs text-slate-500">
+          Considera as comandas fechadas no período (pela data do fechamento). Vendas canceladas depois de fechadas não entram:
+          veja em <a routerLink="/relatorios/cancelamentos" queryParamsHandling="preserve" class="underline">Cancelamentos e ajustes</a>.
+        </p>
+      </div>
+    } @else if (e.carregando) {
+      <div class="mt-6 h-64 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+    }
+  }
+
+  <!-- ======================= MAIS VENDIDOS ======================= -->
+  @case ('produtos') {
+    @let e = produtos();
+    @if (e.erro) { <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ e.erro }}</div> }
+    @if (e.dados; as r) {
+      <div class="mt-6 transition-opacity" [class.opacity-50]="e.carregando">
+        <section class="grid gap-4 sm:grid-cols-3">
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Valor dos itens vendidos</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.faturamentoTotal | currency: 'BRL' }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ r.quantidadeTotal | number }} unidades · {{ r.produtos.length }} produtos</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Custo estimado</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.custoTotal | currency: 'BRL' }}</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Margem estimada</p>
+            <p class="mt-2 text-3xl font-semibold" [class]="r.margemTotal < 0 ? 'text-red-700' : 'text-slate-900'">{{ r.margemTotal | currency: 'BRL' }}</p>
+            @if (r.faturamentoTotal > 0) {
+              <p class="mt-1 text-xs text-slate-500">{{ (r.margemTotal / r.faturamentoTotal) * 100 | number: '1.1-1' }}% do valor vendido</p>
+            }
+          </article>
+        </section>
+
+        <section class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          @if (r.produtos.length) {
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2 text-right">#</th>
+                  <th scope="col" class="px-4 py-2">Produto</th>
+                  <th scope="col" class="px-4 py-2 text-right">Quantidade</th>
+                  <th scope="col" class="px-4 py-2 text-right">Valor vendido</th>
+                  <th scope="col" class="hidden px-4 py-2 text-right md:table-cell">Custo estimado</th>
+                  <th scope="col" class="px-4 py-2 text-right">Margem</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (p of r.produtos; track p.produtoId; let i = $index) {
+                  <tr>
+                    <td class="px-4 py-2 text-right tabular-nums text-slate-400">{{ i + 1 }}</td>
+                    <td class="px-4 py-2">
+                      <span class="font-medium text-slate-900">{{ p.nome }}</span>
+                      <span class="block text-xs text-slate-500">{{ p.sku }} · {{ p.categoria }}</span>
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ p.quantidade | number }} <span class="text-xs text-slate-500">{{ rotuloUnidade[p.unidade] }}</span></td>
+                    <td class="px-4 py-2 text-right tabular-nums font-medium">{{ p.faturamento | currency: 'BRL' }}</td>
+                    <td class="hidden px-4 py-2 text-right tabular-nums text-slate-600 md:table-cell">{{ p.custoEstimado | currency: 'BRL' }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums" [class.text-red-700]="p.margem < 0">
+                      {{ p.margem | currency: 'BRL' }}
+                      @if (p.margemPercentual !== null) {
+                        <span class="block text-xs" [class]="p.margem < 0 ? 'text-red-700' : 'text-slate-500'">{{ p.margemPercentual | number: '1.1-1' }}%</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 py-10 text-center text-sm text-slate-500">Nenhum produto vendido no período.</p>
+          }
+        </section>
+        <p class="mt-3 text-xs text-slate-500">
+          Valor vendido = quantidade × preço cobrado em cada comanda fechada (sem taxa de serviço e descontos).
+          Custo e margem são estimados com o preço de custo <strong>atual</strong> de cada produto.
+        </p>
+      </div>
+    } @else if (e.carregando) {
+      <div class="mt-6 h-64 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+    }
+  }
+
+  <!-- ======================= ESTOQUE ======================= -->
+  @case ('estoque') {
+    @let e = estoque();
+    @if (e.erro) { <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ e.erro }}</div> }
+    @if (e.dados; as r) {
+      <div class="mt-6 transition-opacity" [class.opacity-50]="e.carregando">
+        <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Produtos</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.produtos | number }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ r.unidades | number }} unidades em estoque</p>
+          </article>
+          <article class="rounded-xl border bg-white p-5 shadow-sm" [class]="r.abaixoDoMinimo > 0 ? 'border-amber-300' : 'border-slate-200'">
+            <p class="text-sm font-medium text-slate-500">No mínimo ou abaixo</p>
+            <p class="mt-2 text-3xl font-semibold" [class]="r.abaixoDoMinimo > 0 ? 'text-amber-700' : 'text-slate-900'">{{ r.abaixoDoMinimo | number }}</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Valor a preço de custo</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.valorCusto | currency: 'BRL' }}</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Valor a preço de venda</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.valorVenda | currency: 'BRL' }}</p>
+          </article>
+        </section>
+
+        <section class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          @if (r.itens.length) {
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2">Produto</th>
+                  <th scope="col" class="hidden px-4 py-2 sm:table-cell">Tipo</th>
+                  <th scope="col" class="px-4 py-2 text-right">Saldo</th>
+                  <th scope="col" class="px-4 py-2 text-right">Mínimo</th>
+                  <th scope="col" class="hidden px-4 py-2 text-right md:table-cell">Custo unit.</th>
+                  <th scope="col" class="px-4 py-2 text-right">Valor a custo</th>
+                  <th scope="col" class="hidden px-4 py-2 text-right lg:table-cell">Valor a venda</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (p of r.itens; track p.produtoId) {
+                  <tr>
+                    <td class="px-4 py-2">
+                      <a [routerLink]="['/estoque/movimentacoes']" [queryParams]="{ produtoId: p.produtoId }" class="font-medium text-slate-900 hover:underline">{{ p.nome }}</a>
+                      <span class="block text-xs text-slate-500">{{ p.sku }}</span>
+                    </td>
+                    <td class="hidden px-4 py-2 text-slate-600 sm:table-cell">{{ p.categoria }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">
+                      @if (p.abaixoDoMinimo) {
+                        <span class="inline-flex items-center gap-1 font-semibold text-amber-700">
+                          <span aria-hidden="true">▲</span>{{ p.quantidade | number }}<span class="sr-only"> (no mínimo ou abaixo)</span>
+                        </span>
+                      } @else {
+                        {{ p.quantidade | number }}
+                      }
+                      <span class="text-xs text-slate-500">{{ rotuloUnidade[p.unidade] }}</span>
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums text-slate-500">{{ p.estoqueMinimo | number }}</td>
+                    <td class="hidden px-4 py-2 text-right tabular-nums text-slate-600 md:table-cell">{{ p.precoCusto | currency: 'BRL' }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums font-medium">{{ p.valorCusto | currency: 'BRL' }}</td>
+                    <td class="hidden px-4 py-2 text-right tabular-nums text-slate-600 lg:table-cell">{{ p.valorVenda | currency: 'BRL' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 py-10 text-center text-sm text-slate-500">Nenhum produto ativo com esses filtros.</p>
+          }
+        </section>
+        <p class="mt-3 text-xs text-slate-500">Só produtos ativos. <span class="text-amber-700">▲</span> = saldo no estoque mínimo ou abaixo. Clique no produto para ver o histórico de movimentações.</p>
+      </div>
+    } @else if (e.carregando) {
+      <div class="mt-6 h-64 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+    }
+  }
+
+  <!-- ======================= CANCELAMENTOS E AJUSTES ======================= -->
+  @case ('cancelamentos') {
+    @let e = cancelamentos();
+    @if (e.erro) { <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ e.erro }}</div> }
+    @if (e.dados; as r) {
+      <div class="mt-6 space-y-4 transition-opacity" [class.opacity-50]="e.carregando">
+        <section class="grid gap-4 sm:grid-cols-3">
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Comandas canceladas</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.comandas.length }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ estornadas(r) }} eram vendas já fechadas (estornadas)</p>
+          </article>
+          <article class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <p class="text-sm font-medium text-slate-500">Itens retirados de comandas</p>
+            <p class="mt-2 text-3xl font-semibold text-slate-900">{{ r.itensRetirados.length }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ valorRetirado(r) | currency: 'BRL' }} em itens cancelados ou diminuídos</p>
+          </article>
+          <article class="rounded-xl border bg-white p-5 shadow-sm" [class]="r.valorPerdasAjuste > 0 ? 'border-amber-300' : 'border-slate-200'">
+            <p class="text-sm font-medium text-slate-500">Perdas em ajustes de estoque</p>
+            <p class="mt-2 text-3xl font-semibold" [class]="r.valorPerdasAjuste > 0 ? 'text-amber-700' : 'text-slate-900'">{{ r.valorPerdasAjuste | currency: 'BRL' }}</p>
+            <p class="mt-1 text-xs text-slate-500">{{ r.ajustes.length }} ajuste(s) · a preço de custo</p>
+          </article>
+        </section>
+
+        <!-- Comandas canceladas -->
+        <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Comandas canceladas</h2>
+          @if (r.comandas.length) {
+            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2">Quando</th>
+                  <th scope="col" class="px-4 py-2">Comanda</th>
+                  <th scope="col" class="px-4 py-2">Motivo</th>
+                  <th scope="col" class="px-4 py-2 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (c of r.comandas; track c.id) {
+                  <tr>
+                    <td class="whitespace-nowrap px-4 py-2 text-slate-600">
+                      {{ c.canceladaEm | date: 'dd/MM HH:mm' }}
+                      <span class="block text-xs text-slate-500">{{ c.canceladaPor ?? '—' }}</span>
+                    </td>
+                    <td class="px-4 py-2">
+                      <a [routerLink]="['/comandas', c.id]" class="font-medium text-slate-900 hover:underline">Nº {{ c.numero }}</a>
+                      @if (c.estornada) {
+                        <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">venda estornada</span>
+                      }
+                    </td>
+                    <td class="px-4 py-2 text-slate-700">{{ c.motivo }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ c.valor | currency: 'BRL' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 pb-5 pt-2 text-sm text-slate-500">Nenhuma comanda cancelada no período.</p>
+          }
+        </section>
+
+        <!-- Itens retirados -->
+        <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Itens cancelados ou diminuídos em comandas</h2>
+          @if (r.itensRetirados.length) {
+            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2">Quando</th>
+                  <th scope="col" class="px-4 py-2">Comanda</th>
+                  <th scope="col" class="px-4 py-2">Produto</th>
+                  <th scope="col" class="px-4 py-2 text-right">Quantidade</th>
+                  <th scope="col" class="px-4 py-2 text-right">Valor retirado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (i of r.itensRetirados; track $index) {
+                  <tr>
+                    <td class="whitespace-nowrap px-4 py-2 text-slate-600">
+                      {{ i.quando | date: 'dd/MM HH:mm' }}
+                      <span class="block text-xs text-slate-500">{{ i.usuario ?? '—' }}</span>
+                    </td>
+                    <td class="px-4 py-2"><a [routerLink]="['/comandas', i.comandaId]" class="font-medium text-slate-900 hover:underline">Nº {{ i.numeroComanda }}</a></td>
+                    <td class="px-4 py-2 text-slate-700">{{ i.produto }}</td>
+                    <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">
+                      {{ i.quantidadeAnterior }} → {{ i.quantidadeNova }}
+                      <span class="block text-xs text-slate-500">{{ i.quantidadeNova === 0 ? 'cancelado' : 'diminuído' }}</span>
+                    </td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ i.valorRetirado | currency: 'BRL' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 pb-5 pt-2 text-sm text-slate-500">Nenhum item retirado de comandas no período.</p>
+          }
+        </section>
+
+        <!-- Ajustes -->
+        <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Ajustes de estoque</h2>
+          @if (r.ajustes.length) {
+            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2">Quando</th>
+                  <th scope="col" class="px-4 py-2">Produto</th>
+                  <th scope="col" class="px-4 py-2 text-right">Saldo</th>
+                  <th scope="col" class="px-4 py-2 text-right">Diferença</th>
+                  <th scope="col" class="px-4 py-2">Observação</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (a of r.ajustes; track a.id) {
+                  <tr>
+                    <td class="whitespace-nowrap px-4 py-2 text-slate-600">{{ a.data | date: 'dd/MM HH:mm' }}</td>
+                    <td class="px-4 py-2">
+                      <span class="font-medium text-slate-900">{{ a.produto }}</span>
+                      <span class="block text-xs text-slate-500">{{ a.sku }}</span>
+                    </td>
+                    <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums text-slate-600">{{ a.saldoAnterior }} → {{ a.saldoPosterior }}</td>
+                    <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums" [class]="a.diferenca < 0 ? 'text-red-700' : 'text-slate-700'">
+                      {{ a.diferenca > 0 ? '+' : '' }}{{ a.diferenca }}
+                      <span class="block text-xs">{{ a.valorCusto | currency: 'BRL' }}</span>
+                    </td>
+                    <td class="px-4 py-2 text-slate-700">{{ a.observacao }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 pb-5 pt-2 text-sm text-slate-500">Nenhum ajuste de estoque no período.</p>
+          }
+        </section>
+        <p class="text-xs text-slate-500">
+          Itens retirados antes do fechamento não mexem no estoque (a baixa só acontece ao fechar), mas vale acompanhar:
+          um item servido e depois retirado da comanda é venda perdida. Valores de ajuste usam o preço de custo atual.
+        </p>
+      </div>
+    } @else if (e.carregando) {
+      <div class="mt-6 h-64 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+    }
+  }
+}
