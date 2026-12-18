@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { MENU } from './menu';
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'fecharMenuSeForaDele($event)' },
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -27,6 +28,16 @@ export class Shell {
   private readonly alerta = inject(AlertaReposicaoService);
   /** Produtos ativos no estoque mínimo ou abaixo (indicador do menu). */
   protected readonly aRepor = this.alerta.quantidade;
+  /** ADMIN e GERENTE configuram e recebem avisos de estoque baixo. */
+  protected readonly recebeAvisos = computed(() => ['ADMIN', 'GERENTE'].includes(this.usuario()?.perfil ?? ''));
+  protected readonly avisoPendente = this.alerta.avisoPendente;
+  protected readonly confirmandoAviso = signal(false);
+  protected readonly resumoAviso = computed(() => {
+    const ps = this.avisoPendente()?.produtos ?? [];
+    const nomes = ps.slice(0, 3).map((p) => p.nome).join(', ');
+    return ps.length > 3 ? `${nomes} e mais ${ps.length - 3}` : nomes;
+  });
+
   /** Produtos ativos com saldo zero (indicador vermelho do menu). */
   protected readonly semEstoque = this.alerta.semEstoque;
   protected readonly textoAlerta = computed(() => {
@@ -67,7 +78,8 @@ export class Shell {
   });
 
   constructor() {
-    this.alerta.iniciar();
+    const perfil = this.auth.usuario()?.perfil;
+    this.alerta.iniciar(perfil === 'ADMIN' || perfil === 'GERENTE');
     inject(DestroyRef).onDestroy(() => this.alerta.parar());
 
     inject(Router)
@@ -88,6 +100,14 @@ export class Shell {
     if (this.menuAberto() && !menu?.contains(evento.target as Node)) {
       this.menuAberto.set(false);
     }
+  }
+
+  protected confirmarAviso(): void {
+    this.confirmandoAviso.set(true);
+    this.alerta.confirmarAviso().subscribe({
+      next: () => this.confirmandoAviso.set(false),
+      error: () => this.confirmandoAviso.set(false),
+    });
   }
 
   protected sair(): void {

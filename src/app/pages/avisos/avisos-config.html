@@ -1,0 +1,145 @@
+<div class="mx-auto max-w-2xl">
+  <a routerLink="/inicio" class="text-sm text-slate-500 hover:text-slate-800">← Voltar ao início</a>
+  <h1 class="mt-3 text-2xl font-semibold text-slate-900">Avisos de estoque baixo</h1>
+  <p class="mt-1 text-sm text-slate-500">
+    Receba um aviso quando algum produto ficar no estoque mínimo ou abaixo. O aviso se repete na periodicidade
+    escolhida até você confirmar que recebeu; depois para, e só volta se outro produto ficar abaixo do mínimo.
+  </p>
+
+  @if (sucesso(); as m) {
+    <div class="mt-6 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{{ m }}</div>
+  }
+  @if (erro(); as m) {
+    <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
+  }
+
+  @if (carregando() && !pref()) {
+    <div class="mt-6 h-64 animate-pulse rounded-xl bg-slate-100"></div>
+  } @else if (pref(); as p) {
+    @if (p.aguardandoConfirmacao > 0) {
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+        <p class="text-sm text-amber-900">
+          <strong>Aviso aguardando sua confirmação</strong> ·
+          {{ p.aguardandoConfirmacao === 1 ? '1 produto' : p.aguardandoConfirmacao + ' produtos' }}
+          @if (p.ultimoEnvioEm) { · enviado {{ p.ultimoEnvioEm | date: 'dd/MM HH:mm' }} }
+        </p>
+        <button type="button" (click)="confirmar()" [disabled]="confirmando()" class="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-amber-700 disabled:opacity-60">
+          {{ confirmando() ? 'Confirmando...' : 'Confirmar recebimento' }}
+        </button>
+      </div>
+    }
+
+    <form class="mt-6 space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <!-- Liga/desliga -->
+      <label class="flex cursor-pointer items-start justify-between gap-4">
+        <span>
+          <span class="block text-sm font-semibold text-slate-900">Receber avisos de estoque baixo</span>
+          <span class="block text-sm text-slate-500">Desligado, nada é enviado para você.</span>
+        </span>
+        <span class="relative mt-0.5 inline-flex shrink-0">
+          <input type="checkbox" formControlName="ativo" class="peer sr-only" role="switch" />
+          <span class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300"></span>
+          <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+        </span>
+      </label>
+
+      <fieldset [class.opacity-50]="!form.controls.ativo.value">
+        <legend class="text-sm font-semibold text-slate-900">Por onde receber</legend>
+        <div class="mt-3 space-y-2">
+          @for (c of canais; track c) {
+            @let pode = disponivel().has(c);
+            <label class="flex items-start gap-3 rounded-md border px-3 py-2.5" [class]="pode ? 'cursor-pointer border-slate-200 hover:bg-slate-50' : 'border-dashed border-slate-200 bg-slate-50'">
+              @if (c === 'EMAIL') {
+                <input type="checkbox" formControlName="email" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              } @else {
+                <input type="checkbox" disabled class="mt-0.5 h-4 w-4 rounded border-slate-300" />
+              }
+              <span class="text-sm">
+                <span class="font-medium" [class]="pode ? 'text-slate-900' : 'text-slate-400'">{{ rotuloCanal[c] }}</span>
+                @if (c === 'EMAIL') {
+                  <span class="block text-slate-500">Para {{ p.email }}</span>
+                } @else if (!pode) {
+                  <span class="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">em breve</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+        @if (!p.emailConfigurado) {
+          <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            O servidor ainda não tem e-mail (SMTP) configurado: por enquanto os avisos ficam só no log do backend.
+            Peça ao responsável pelo sistema para configurar o envio de e-mail.
+          </p>
+        }
+      </fieldset>
+
+      <fieldset [class.opacity-50]="!form.controls.ativo.value">
+        <legend class="text-sm font-semibold text-slate-900">Com que frequência</legend>
+        <div class="mt-3 space-y-3">
+          <label class="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+            <input type="radio" formControlName="modo" value="INTERVALO" class="h-4 w-4 border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            A cada
+            <select formControlName="intervaloHoras" aria-label="Intervalo em horas" class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" (focus)="form.controls.modo.setValue('INTERVALO')">
+              @for (h of intervalos; track h) {
+                <option [ngValue]="h">{{ rotuloIntervalo(h) }}</option>
+              }
+            </select>
+          </label>
+          <label class="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+            <input type="radio" formControlName="modo" value="DIARIO" class="h-4 w-4 border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            Todo dia às
+            <input type="time" formControlName="horario" aria-label="Horário do aviso diário" class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" (focus)="form.controls.modo.setValue('DIARIO')" />
+          </label>
+        </div>
+        <p class="mt-3 text-xs text-slate-500">
+          @if (form.controls.modo.value === 'INTERVALO') {
+            O primeiro aviso sai em até 1 minuto depois de algum produto ficar abaixo do mínimo e se repete nesse intervalo até você confirmar.
+          } @else {
+            Um aviso por dia nesse horário, enquanto houver produto abaixo do mínimo que você não confirmou.
+          }
+        </p>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+        <button type="button" (click)="testar()" [disabled]="testando()" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+          {{ testando() ? 'Enviando...' : 'Enviar e-mail de teste' }}
+        </button>
+        <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
+          {{ salvando() ? 'Salvando...' : 'Salvar' }}
+        </button>
+      </div>
+      @if (resultadoTeste(); as r) {
+        <p class="text-sm" [class]="r.entregue ? 'text-emerald-700' : 'text-amber-700'" role="status">{{ r.mensagem }}</p>
+      }
+    </form>
+
+    <!-- Situação -->
+    <dl class="mt-6 grid gap-4 rounded-xl border border-slate-200 bg-white p-5 text-sm shadow-sm sm:grid-cols-3">
+      <div>
+        <dt class="text-slate-500">Produtos a avisar</dt>
+        <dd class="mt-0.5 font-semibold text-slate-900">{{ p.produtosPendentes }}</dd>
+      </div>
+      <div>
+        <dt class="text-slate-500">Último aviso</dt>
+        <dd class="mt-0.5 font-semibold text-slate-900">{{ p.ultimoEnvioEm ? (p.ultimoEnvioEm | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd>
+      </div>
+      <div>
+        <dt class="text-slate-500">Próximo aviso</dt>
+        <dd class="mt-0.5 font-semibold text-slate-900">
+          @if (!p.ativo) {
+            desligado
+          } @else if (p.produtosPendentes === 0) {
+            quando algum produto ficar abaixo do mínimo
+          } @else if (p.proximoEnvioEm) {
+            {{ p.proximoEnvioEm | date: 'dd/MM HH:mm' }}
+          }
+        </dd>
+      </div>
+      @if (p.ultimoErro) {
+        <div class="sm:col-span-3 rounded-md bg-red-50 px-3 py-2 text-red-700">
+          <strong>O último envio falhou:</strong> {{ p.ultimoErro }}
+        </div>
+      }
+    </dl>
+  }
+</div>

@@ -105,6 +105,9 @@
                 <p class="truncate text-sm font-medium text-slate-900">{{ u.nome }}</p>
                 <p class="truncate text-xs text-slate-500">{{ u.email }}</p>
               </div>
+              @if (recebeAvisos()) {
+                <a role="menuitem" routerLink="/conta/avisos" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Avisos de estoque baixo</a>
+              }
               <a role="menuitem" routerLink="/conta/senha" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Alterar senha</a>
               <button role="menuitem" type="button" (click)="sair()" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                 Sair
@@ -115,6 +118,24 @@
       }
     </div>
   </header>
+
+  @if (avisoPendente(); as a) {
+    <div class="border-b border-amber-200 bg-amber-50" role="status">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 text-sm sm:px-6">
+        <p class="text-amber-900">
+          <strong>Aviso de estoque baixo</strong>
+          @if (a.enviadoEm) { enviado {{ a.enviadoEm | date: 'dd/MM HH:mm' }} }
+          · {{ resumoAviso() }}
+        </p>
+        <span class="flex items-center gap-4">
+          <a routerLink="/cadastros/produtos" [queryParams]="{ repor: 1 }" class="font-medium text-amber-800 hover:underline">Ver produtos</a>
+          <button type="button" (click)="confirmarAviso()" [disabled]="confirmandoAviso()" class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-60">
+            {{ confirmandoAviso() ? 'Confirmando...' : 'Confirmar recebimento' }}
+          </button>
+        </span>
+      </div>
+    </div>
+  }
 
   <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
     <router-outlet />

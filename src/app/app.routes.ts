@@ -22,6 +22,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/redefinir-senha/redefinir-senha').then((m) => m.RedefinirSenha),
   },
   {
+    // Sem guarda: link do aviso de estoque baixo; confirma sem login.
+    path: 'confirmar-aviso',
+    title: 'Confirmar aviso · StockOnYou',
+    loadComponent: () => import('./pages/avisos/confirmar-aviso').then((m) => m.ConfirmarAviso),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
@@ -35,6 +41,12 @@ export const routes: Routes = [
         path: 'conta/senha',
         title: 'Alterar senha · StockOnYou',
         loadComponent: () => import('./pages/alterar-senha/alterar-senha').then((m) => m.AlterarSenha),
+      },
+      {
+        path: 'conta/avisos',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        title: 'Avisos de estoque baixo · StockOnYou',
+        loadComponent: () => import('./pages/avisos/avisos-config').then((m) => m.AvisosConfig),
       },
       {
         path: 'cadastros/usuarios',

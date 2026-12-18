@@ -1,7 +1,9 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { AvisoPendente, AvisosEstoqueService } from '../avisos/avisos-estoque.service';
 import { DashboardResumo } from '../models/dashboard.models';
 
 /** De quanto em quanto tempo reconsulta sozinho (com a aba visível). */
@@ -18,6 +20,7 @@ const INTERVALO_MINIMO_MS = 15_000;
 @Injectable({ providedIn: 'root' })
 export class AlertaReposicaoService {
   private readonly http = inject(HttpClient);
+  private readonly avisos = inject(AvisosEstoqueService);
 
   private readonly _quantidade = signal(0);
   /** No estoque mínimo ou abaixo (inclui os sem estoque). */
@@ -26,11 +29,17 @@ export class AlertaReposicaoService {
   /** Com saldo zero. */
   readonly semEstoque = this._semEstoque.asReadonly();
 
+  private readonly _avisoPendente = signal<AvisoPendente | null>(null);
+  /** Aviso de estoque baixo enviado ao usuário e ainda não confirmado (só ADMIN/GERENTE). */
+  readonly avisoPendente = this._avisoPendente.asReadonly();
+
+  private recebeAvisos = false;
   private timer?: ReturnType<typeof setInterval>;
   private ultimaConsulta = 0;
 
   /** Começa a acompanhar (chamado pela moldura das telas logadas). */
-  iniciar(): void {
+  iniciar(recebeAvisos = false): void {
+    this.recebeAvisos = recebeAvisos;
     if (this.timer) return;
     this.atualizar(true);
     this.timer = setInterval(() => {
@@ -44,6 +53,7 @@ export class AlertaReposicaoService {
     this.timer = undefined;
     this._quantidade.set(0);
     this._semEstoque.set(0);
+    this._avisoPendente.set(null);
   }
 
   /** Reconsulta; sem `forcar`, ignora se a última consulta foi há menos de 15 s. */
@@ -59,5 +69,16 @@ export class AlertaReposicaoService {
       },
       error: () => {},
     });
+    if (this.recebeAvisos) {
+      this.avisos.pendente().subscribe({
+        next: (a) => this._avisoPendente.set(a.produtos.length ? a : null),
+        error: () => {},
+      });
+    }
+  }
+
+  /** Confirma o aviso pendente (dentro do sistema) e some com a faixa. */
+  confirmarAviso(): Observable<void> {
+    return this.avisos.confirmar().pipe(tap(() => this._avisoPendente.set(null)));
   }
 }

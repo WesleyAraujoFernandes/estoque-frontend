@@ -5,7 +5,12 @@ import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
-const ROTAS_PUBLICAS = ['/auth/login', '/auth/esqueci-senha', '/auth/redefinir-senha'];
+const ROTAS_PUBLICAS = [
+  '/auth/login',
+  '/auth/esqueci-senha',
+  '/auth/redefinir-senha',
+  '/avisos-estoque/confirmar-link',
+];
 
 /**
  * - Envia "Authorization: Bearer <token>" nas chamadas à API (exceto as rotas públicas).
