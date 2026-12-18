@@ -51,6 +51,8 @@
             <label class="flex items-start gap-3 rounded-md border px-3 py-2.5" [class]="pode ? 'cursor-pointer border-slate-200 hover:bg-slate-50' : 'border-dashed border-slate-200 bg-slate-50'">
               @if (c === 'EMAIL') {
                 <input type="checkbox" formControlName="email" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              } @else if (c === 'WHATSAPP' && pode) {
+                <input type="checkbox" formControlName="whatsapp" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
               } @else {
                 <input type="checkbox" disabled class="mt-0.5 h-4 w-4 rounded border-slate-300" />
               }
@@ -58,6 +60,10 @@
                 <span class="font-medium" [class]="pode ? 'text-slate-900' : 'text-slate-400'">{{ rotuloCanal[c] }}</span>
                 @if (c === 'EMAIL') {
                   <span class="block text-slate-500">Para {{ p.email }}</span>
+                } @else if (c === 'WHATSAPP' && pode) {
+                  <span class="block text-slate-500">
+                    {{ p.whatsapp ? 'Para ' + formatarWhatsapp(p.whatsapp) : 'Informe o número que vai receber' }}
+                  </span>
                 } @else if (!pode) {
                   <span class="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">em breve</span>
                 }
@@ -65,6 +71,20 @@
             </label>
           }
         </div>
+        @if (form.controls.whatsapp.value) {
+          <div class="mt-3">
+            <label for="numero-whatsapp" class="block text-sm font-medium text-slate-700">Número do WhatsApp</label>
+            <input id="numero-whatsapp" type="tel" formControlName="numeroWhatsapp" autocomplete="tel" placeholder="(11) 98765-4321"
+              class="mt-1 w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+            <p class="mt-1 text-xs text-slate-500">Com DDD. De outro país, comece com + e o código do país.</p>
+          </div>
+        }
+        @if (form.controls.whatsapp.value && !p.whatsappConfigurado) {
+          <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            O servidor ainda não tem o WhatsApp (API da Meta) configurado: por enquanto as mensagens ficam só no log do
+            backend. Peça ao responsável pelo sistema para configurar o envio por WhatsApp.
+          </p>
+        }
         @if (!p.emailConfigurado) {
           <p class="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
             O servidor ainda não tem e-mail (SMTP) configurado: por enquanto os avisos ficam só no log do backend.
@@ -101,9 +121,16 @@
       </fieldset>
 
       <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
-        <button type="button" (click)="testar()" [disabled]="testando()" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
-          {{ testando() ? 'Enviando...' : 'Enviar e-mail de teste' }}
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" (click)="testar('EMAIL')" [disabled]="testando()" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+            {{ testando() === 'EMAIL' ? 'Enviando...' : 'Testar e-mail' }}
+          </button>
+          @if (p.whatsapp) {
+            <button type="button" (click)="testar('WHATSAPP')" [disabled]="testando()" class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60">
+              {{ testando() === 'WHATSAPP' ? 'Enviando...' : 'Testar WhatsApp' }}
+            </button>
+          }
+        </div>
         <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
           {{ salvando() ? 'Salvando...' : 'Salvar' }}
         </button>
@@ -137,7 +164,7 @@
       </div>
       @if (p.ultimoErro) {
         <div class="sm:col-span-3 rounded-md bg-red-50 px-3 py-2 text-red-700">
-          <strong>O último envio falhou:</strong> {{ p.ultimoErro }}
+          <strong>Problema no último envio:</strong> {{ p.ultimoErro }}
         </div>
       }
     </dl>

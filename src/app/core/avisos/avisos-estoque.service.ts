@@ -25,9 +25,13 @@ export interface PreferenciaAviso {
   horario: string | null;
   /** Para onde vai o e-mail (o do cadastro). */
   email: string;
+  /** Número de WhatsApp gravado, só dígitos com o código do país (ex.: 5511987654321). */
+  whatsapp: string | null;
   canaisDisponiveis: CanalAviso[];
   /** Sem SMTP configurado no servidor, os e-mails só vão para o log. */
   emailConfigurado: boolean;
+  /** Sem a API da Meta configurada no servidor, as mensagens de WhatsApp só vão para o log. */
+  whatsappConfigurado: boolean;
   ultimoEnvioEm: string | null;
   ultimoErro: string | null;
   /** Próximo aviso, se houver produto pendente (null com o aviso desligado). */
@@ -43,6 +47,8 @@ export interface SalvarPreferenciaAviso {
   intervaloHoras: number | null;
   /** "08:00" */
   horario: string | null;
+  /** Com DDD, em qualquer formatação; obrigatório se o canal WHATSAPP estiver marcado. */
+  whatsapp: string | null;
 }
 
 export interface ProdutoAvisado {
@@ -58,6 +64,16 @@ export interface AvisoPendente {
   produtos: ProdutoAvisado[];
 }
 
+/** 5511987654321 -> (11) 98765-4321; de outro país: +código e o resto. */
+export function formatarWhatsapp(numero: string | null): string {
+  if (!numero) return '';
+  if (numero.startsWith('55') && (numero.length === 12 || numero.length === 13)) {
+    const local = numero.slice(4);
+    return `(${numero.slice(2, 4)}) ${local.slice(0, -4)}-${local.slice(-4)}`;
+  }
+  return '+' + numero;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AvisosEstoqueService {
   private readonly http = inject(HttpClient);
@@ -71,8 +87,10 @@ export class AvisosEstoqueService {
     return this.http.put<PreferenciaAviso>(`${this.url}/preferencias`, p);
   }
 
-  enviarTeste(): Observable<{ entregue: boolean; mensagem: string }> {
-    return this.http.post<{ entregue: boolean; mensagem: string }>(`${this.url}/preferencias/teste`, {});
+  enviarTeste(canal: CanalAviso): Observable<{ entregue: boolean; mensagem: string }> {
+    return this.http.post<{ entregue: boolean; mensagem: string }>(`${this.url}/preferencias/teste`, {}, {
+      params: { canal },
+    });
   }
 
   pendente(): Observable<AvisoPendente> {

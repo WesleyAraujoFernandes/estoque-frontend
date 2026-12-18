@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import {
   AvisosEstoqueService,
   CanalAviso,
+  formatarWhatsapp,
   INTERVALOS_HORAS,
   ModoAviso,
   PreferenciaAviso,
@@ -31,7 +32,8 @@ export class AvisosConfig {
   protected readonly pref = signal<PreferenciaAviso | null>(null);
   protected readonly carregando = signal(true);
   protected readonly salvando = signal(false);
-  protected readonly testando = signal(false);
+  /** Canal do teste em andamento. */
+  protected readonly testando = signal<CanalAviso | null>(null);
   protected readonly confirmando = signal(false);
   protected readonly erro = signal<string | null>(null);
   protected readonly sucesso = signal<string | null>(null);
@@ -40,6 +42,8 @@ export class AvisosConfig {
   protected readonly form = inject(NonNullableFormBuilder).group({
     ativo: false,
     email: true,
+    whatsapp: false,
+    numeroWhatsapp: '',
     modo: 'INTERVALO' as ModoAviso,
     intervaloHoras: 4,
     horario: '08:00',
@@ -70,6 +74,8 @@ export class AvisosConfig {
     this.form.reset({
       ativo: p.ativo,
       email: p.canais.includes('EMAIL'),
+      whatsapp: p.canais.includes('WHATSAPP'),
+      numeroWhatsapp: formatarWhatsapp(p.whatsapp),
       modo: p.modo,
       intervaloHoras: p.intervaloHoras ?? 4,
       horario: (p.horario ?? '08:00').slice(0, 5),
@@ -80,8 +86,12 @@ export class AvisosConfig {
     const v = this.form.getRawValue();
     this.erro.set(null);
     this.sucesso.set(null);
-    if (v.ativo && !v.email) {
+    if (v.ativo && !v.email && !v.whatsapp) {
       this.erro.set('Escolha ao menos um canal para receber o aviso.');
+      return;
+    }
+    if (v.whatsapp && !v.numeroWhatsapp.trim()) {
+      this.erro.set('Informe o número de WhatsApp que vai receber o aviso.');
       return;
     }
     if (v.modo === 'DIARIO' && !v.horario) {
@@ -92,10 +102,11 @@ export class AvisosConfig {
     this.service
       .salvar({
         ativo: v.ativo,
-        canais: v.email ? ['EMAIL'] : [],
+        canais: [...(v.email ? (['EMAIL'] as const) : []), ...(v.whatsapp ? (['WHATSAPP'] as const) : [])],
         modo: v.modo,
         intervaloHoras: Number(v.intervaloHoras),
         horario: v.horario || null,
+        whatsapp: v.numeroWhatsapp.trim() || null,
       })
       .subscribe({
         next: (p) => {
@@ -110,16 +121,16 @@ export class AvisosConfig {
       });
   }
 
-  protected testar(): void {
-    this.testando.set(true);
+  protected testar(canal: CanalAviso): void {
+    this.testando.set(canal);
     this.resultadoTeste.set(null);
-    this.service.enviarTeste().subscribe({
+    this.service.enviarTeste(canal).subscribe({
       next: (r) => {
-        this.testando.set(false);
+        this.testando.set(null);
         this.resultadoTeste.set(r);
       },
       error: (e) => {
-        this.testando.set(false);
+        this.testando.set(null);
         this.resultadoTeste.set({ entregue: false, mensagem: mensagemDeErro(e, 'Não foi possível enviar o teste.') });
       },
     });
@@ -140,6 +151,8 @@ export class AvisosConfig {
       },
     });
   }
+
+  protected readonly formatarWhatsapp = formatarWhatsapp;
 
   protected rotuloIntervalo(h: number): string {
     return h === 1 ? '1 hora' : h === 24 ? '24 horas (1 dia)' : `${h} horas`;
