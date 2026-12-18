@@ -7,22 +7,24 @@ import { Router, RouterLink } from '@angular/router';
 import {
   Comanda,
   ComandaItem,
+  FechamentoComanda,
   ComandasService,
   ROTULO_FORMA,
   ROTULO_STATUS,
+  rotuloComanda,
 } from '../../core/comandas/comandas.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Produto } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
-import { FechamentoComanda, mensagemComandaFechada } from './fechamento-comanda';
+import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from './fechamento-comanda';
 
 const PAINEL = '/comandas';
 
 /** Atendimento de uma comanda (/comandas/:id): lançar itens, fechar ou cancelar. */
 @Component({
   selector: 'app-comanda-detalhe',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, SeletorProduto, FechamentoComanda],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, SeletorProduto, PainelPagamento],
   templateUrl: './comanda-detalhe.html',
 })
 export class ComandaDetalhe {
@@ -38,6 +40,7 @@ export class ComandaDetalhe {
 
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly rotuloStatus = ROTULO_STATUS;
+  protected readonly rotulo = rotuloComanda;
 
   protected readonly comanda = signal<Comanda | null>(null);
   protected readonly carregando = signal(true);
@@ -266,6 +269,9 @@ export class ComandaDetalhe {
   protected abrirFechamento(): void {
     this.painel.set('fechar');
   }
+
+  /** Usado pelo painel de pagamento. */
+  protected readonly enviarFechamento = (dados: FechamentoComanda) => this.service.fechar(this.comanda()!.id, dados);
 
   protected aoFechar(fechada: Comanda): void {
     this.router.navigate([PAINEL], { state: { mensagem: mensagemComandaFechada(fechada) } });

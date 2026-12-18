@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, effect, inject, signal, untracked } fr
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { ComandaResumo, ComandasService, FiltroEncerradas, ROTULO_STATUS } from '../../core/comandas/comandas.service';
+import { ComandaResumo, ComandasService, FiltroEncerradas, ROTULO_STATUS, TipoComanda } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
 
@@ -29,6 +29,18 @@ function hoje(): string {
         class="w-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
         aria-label="Número da comanda"
       />
+      <div class="inline-flex rounded-md border border-slate-300 bg-white p-0.5 text-sm shadow-sm" role="group" aria-label="Filtrar por tipo">
+        @for (op of opcoesTipo; track op.r) {
+          <button
+            type="button"
+            (click)="escolherTipo(op.v)"
+            class="rounded px-3 py-1.5 font-medium"
+            [class]="tipo() === op.v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+          >
+            {{ op.r }}
+          </button>
+        }
+      </div>
       <div class="inline-flex rounded-md border border-slate-300 bg-white p-0.5 text-sm shadow-sm" role="group" aria-label="Filtrar por status">
         @for (op of opcoesStatus; track op.r) {
           <button
@@ -79,7 +91,12 @@ function hoje(): string {
               @for (c of comandas(); track c.id) {
                 <tr class="hover:bg-slate-50">
                   <td class="px-4 py-3">
-                    <p class="font-semibold text-slate-900">{{ c.numero }}</p>
+                    <p class="font-semibold text-slate-900">
+                      {{ c.numero }}
+                      @if (c.tipo === 'BALCAO') {
+                        <span class="ml-1 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">Balcão</span>
+                      }
+                    </p>
                     <p class="text-xs text-slate-500">
                       @if (c.mesa) { Mesa {{ c.mesa }} }
                       @if (c.mesa && c.cliente) { · }
@@ -144,6 +161,12 @@ export class ComandasHistorico {
 
   protected readonly numero = signal<number | null>(null);
   protected readonly status = signal<'FECHADA' | 'CANCELADA' | null>(null);
+  protected readonly tipo = signal<TipoComanda | null>(null);
+  protected readonly opcoesTipo: { v: TipoComanda | null; r: string }[] = [
+    { v: null, r: 'Todas' },
+    { v: 'MESA', r: 'Mesa' },
+    { v: 'BALCAO', r: 'Balcão' },
+  ];
   protected readonly dataInicio = signal(hoje());
   protected readonly dataFim = signal(hoje());
   protected readonly numeroPagina = signal(0);
@@ -163,6 +186,7 @@ export class ComandasHistorico {
       if (this.periodoInvalido()) return;
       const filtro: FiltroEncerradas = {
         status: this.status(),
+        tipo: this.tipo(),
         numero: this.numero(),
         dataInicio: this.dataInicio() || null,
         dataFim: this.dataFim() || null,
@@ -187,6 +211,10 @@ export class ComandasHistorico {
         this.carregando.set(false);
       },
     });
+  }
+
+  protected escolherTipo(tipo: TipoComanda | null): void {
+    this.aplicar(() => this.tipo.set(tipo));
   }
 
   protected escolherStatus(status: 'FECHADA' | 'CANCELADA' | null): void {

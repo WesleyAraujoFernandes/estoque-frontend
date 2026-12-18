@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { FormaPagamento } from '../comandas/comandas.service';
+import { FormaPagamento, TipoComanda } from '../comandas/comandas.service';
 import { UnidadeMedida } from '../produtos/produtos.service';
 
 export interface Periodo {
@@ -26,6 +26,8 @@ export interface VendasRelatorio {
   ticketMedio: number;
   /** Valor recebido por forma; o troco já sai do dinheiro. */
   porForma: { forma: FormaPagamento; valor: number }[];
+  /** Mesa x balcão (só os tipos com venda no período). */
+  porTipo: { tipo: TipoComanda; comandas: number; faturamento: number }[];
   /** Todos os dias do período, inclusive sem venda. */
   porDia: { data: string; comandas: number; faturamento: number }[];
   /** 24 registros (0 a 23h, hora do fechamento), somando todos os dias do período. */
@@ -85,6 +87,7 @@ export interface EstoqueRelatorio {
 
 export interface ComandaCancelada {
   id: number;
+  tipo: TipoComanda;
   numero: number;
   mesa: string | null;
   cliente: string | null;

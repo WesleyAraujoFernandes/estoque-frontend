@@ -373,7 +373,8 @@ export class Relatorios {
         // Um arquivo só, com uma coluna "Tipo" para separar as três listas.
         const linhas = [
           ...r.comandas.map((c) => [
-            c.estornada ? 'Venda estornada' : 'Comanda cancelada', dataHoraCsv(c.canceladaEm), `Comanda ${c.numero}`,
+            c.estornada ? 'Venda estornada' : 'Comanda cancelada', dataHoraCsv(c.canceladaEm),
+            c.tipo === 'BALCAO' ? `Balcão ${c.numero}` : `Comanda ${c.numero}`,
             null, null, null, c.valor, c.motivo, c.canceladaPor,
           ]),
           ...r.itensRetirados.map((i) => [

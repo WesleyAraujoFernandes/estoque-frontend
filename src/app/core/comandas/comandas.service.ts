@@ -7,6 +7,8 @@ import { Pagina } from '../models/comum.models';
 import { UnidadeMedida } from '../produtos/produtos.service';
 
 export type StatusComanda = 'ABERTA' | 'FECHADA' | 'CANCELADA';
+/** MESA: fica aberta enquanto o cliente consome. BALCAO: paga na hora (já nasce fechada). */
+export type TipoComanda = 'MESA' | 'BALCAO';
 export type FormaPagamento = 'DINHEIRO' | 'PIX' | 'DEBITO' | 'CREDITO';
 
 export const FORMAS_PAGAMENTO: FormaPagamento[] = ['DINHEIRO', 'PIX', 'DEBITO', 'CREDITO'];
@@ -26,6 +28,11 @@ export const ROTULO_STATUS: Record<StatusComanda, string> = {
 
 /** Taxa de serviço opcional (o backend calcula: 10% do subtotal). */
 export const PERCENTUAL_TAXA_SERVICO = 0.1;
+
+/** "Comanda 12" ou "Balcão nº 7". */
+export function rotuloComanda(c: { tipo: TipoComanda; numero: number }): string {
+  return c.tipo === 'BALCAO' ? `Balcão nº ${c.numero}` : `Comanda ${c.numero}`;
+}
 
 export interface ComandaItem {
   id: number;
@@ -61,6 +68,7 @@ export interface Pagamento {
 
 export interface Comanda {
   id: number;
+  tipo: TipoComanda;
   numero: number;
   mesa: string | null;
   cliente: string | null;
@@ -90,6 +98,7 @@ export interface Comanda {
 /** Linha do painel de abertas e do histórico. */
 export interface ComandaResumo {
   id: number;
+  tipo: TipoComanda;
   numero: number;
   mesa: string | null;
   cliente: string | null;
@@ -118,8 +127,17 @@ export interface FechamentoComanda {
   pagamentos: Pagamento[];
 }
 
+export interface VendaBalcao {
+  itens: { produtoId: number; quantidade: number }[];
+  /** Opcional: nome para chamar o cliente. */
+  cliente: string | null;
+  desconto: number | null;
+  pagamentos: Pagamento[];
+}
+
 export interface FiltroEncerradas {
   status?: 'FECHADA' | 'CANCELADA' | null;
+  tipo?: TipoComanda | null;
   numero?: number | null;
   dataInicio?: string | null;
   dataFim?: string | null;
@@ -144,6 +162,7 @@ export class ComandasService {
       .set('size', f.size ?? 20)
       .set('sort', 'encerradaEm,desc');
     if (f.status) params = params.set('status', f.status);
+    if (f.tipo) params = params.set('tipo', f.tipo);
     if (f.numero) params = params.set('numero', f.numero);
     if (f.dataInicio) params = params.set('dataInicio', f.dataInicio);
     if (f.dataFim) params = params.set('dataFim', f.dataFim);
@@ -184,5 +203,10 @@ export class ComandasService {
   /** Aberta: descarta. Fechada (só ADMIN/GERENTE, senão 403): desfaz a venda e devolve os itens ao estoque. */
   cancelar(id: number, motivo: string): Observable<Comanda> {
     return this.http.post<Comanda>(`${this.url}/${id}/cancelar`, { motivo });
+  }
+
+  /** Venda de balcão: itens e pagamento de uma vez; já volta fechada e com o estoque baixado. */
+  venderBalcao(venda: VendaBalcao): Observable<Comanda> {
+    return this.http.post<Comanda>(`${this.url}/balcao`, venda);
   }
 }

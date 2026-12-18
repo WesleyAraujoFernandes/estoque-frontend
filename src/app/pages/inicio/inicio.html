@@ -262,7 +262,10 @@
       } @else {
         <div class="mt-4">
           <app-fechamento-comanda
-            [comanda]="c"
+            [subtotal]="c.subtotal"
+            [temItens]="itensAtivos().length > 0"
+            [enviar]="enviarFechamento"
+            [idCampos]="'popup-' + c.id"
             (voltar)="modo.set('detalhes')"
             (fechada)="aoFecharComanda($event)"
             (desatualizada)="buscar(c.id)"

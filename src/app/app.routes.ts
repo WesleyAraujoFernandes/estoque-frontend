@@ -58,6 +58,12 @@ export const routes: Routes = [
         ],
       },
       {
+        // Venda de balcão: qualquer perfil.
+        path: 'balcao',
+        title: 'Venda de balcão · StockOnYou',
+        loadComponent: () => import('./pages/balcao/balcao').then((m) => m.Balcao),
+      },
+      {
         // Atendimento: qualquer perfil abre, lança, fecha e cancela.
         path: 'comandas',
         children: [

@@ -1,11 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+
+import { Observable } from 'rxjs';
 
 import {
   Comanda,
-  ComandasService,
+  FechamentoComanda as DadosFechamento,
   FORMAS_PAGAMENTO,
   FormaPagamento,
   ROTULO_FORMA,
@@ -25,8 +27,10 @@ interface LinhaPagamento {
 }
 
 /**
- * Painel "Fechar conta": taxa de serviço, desconto, divisão e pagamentos.
- * Usado na tela da comanda e no pop-up da tela de início. Cada vez que aparece começa do zero.
+ * Painel de pagamento: taxa de serviço, desconto, divisão e formas de pagamento.
+ * Usado para fechar comanda (tela da comanda e pop-up do início) e na venda de balcão
+ * (sem taxa e sem divisão). Quem usa passa em [enviar] a chamada ao servidor.
+ * Cada vez que aparece começa do zero.
  */
 @Component({
   selector: 'app-fechamento-comanda',
@@ -34,11 +38,14 @@ interface LinhaPagamento {
   template: `
     <div class="flex items-center justify-between">
       <h2 class="text-base font-semibold text-slate-900">{{ titulo() }}</h2>
-      <button type="button" (click)="voltar.emit()" class="text-sm text-slate-500 hover:text-slate-800">Voltar</button>
+      @if (mostrarVoltar()) {
+        <button type="button" (click)="voltar.emit()" class="text-sm text-slate-500 hover:text-slate-800">Voltar</button>
+      }
     </div>
 
     <dl class="mt-4 space-y-2 text-sm">
       <div class="flex justify-between"><dt class="text-slate-500">Subtotal</dt><dd>{{ subtotal() | currency: 'BRL' }}</dd></div>
+      @if (permitirTaxa()) {
       <div class="flex items-center justify-between">
         <dt>
           <label class="inline-flex cursor-pointer items-center gap-2 text-slate-700">
@@ -48,19 +55,21 @@ interface LinhaPagamento {
         </dt>
         <dd [class.text-slate-400]="!taxaServico()">{{ taxa() | currency: 'BRL' }}</dd>
       </div>
+      }
       <div class="flex items-center justify-between gap-3">
-        <dt><label [for]="'desconto-' + comanda().id" class="text-slate-700">Desconto (R$)</label></dt>
+        <dt><label [for]="'desconto-' + idCampos()" class="text-slate-700">Desconto (R$)</label></dt>
         <dd>
-          <input [id]="'desconto-' + comanda().id" type="number" inputmode="decimal" min="0" step="0.01" [value]="desconto() ?? ''"
+          <input [id]="'desconto-' + idCampos()" type="number" inputmode="decimal" min="0" step="0.01" [value]="desconto() ?? ''"
             (input)="desconto.set(numero($event))"
             class="w-28 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
         </dd>
       </div>
       <div class="flex justify-between border-t border-slate-100 pt-2 text-lg font-bold"><dt>Total</dt><dd>{{ total() | currency: 'BRL' }}</dd></div>
+      @if (permitirDividir()) {
       <div class="flex items-center justify-between gap-3 text-slate-600">
-        <dt><label [for]="'pessoas-' + comanda().id">Dividir por</label></dt>
+        <dt><label [for]="'pessoas-' + idCampos()">Dividir por</label></dt>
         <dd class="flex items-center gap-2">
-          <input [id]="'pessoas-' + comanda().id" type="number" inputmode="numeric" min="1" max="99" [value]="pessoas()"
+          <input [id]="'pessoas-' + idCampos()" type="number" inputmode="numeric" min="1" max="99" [value]="pessoas()"
             (input)="definirPessoas($event)"
             class="w-16 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
           <span class="text-xs">pessoa(s)</span>
@@ -70,6 +79,7 @@ interface LinhaPagamento {
         <p class="rounded-md bg-slate-50 px-3 py-2 text-center text-sm">
           <strong>{{ pp | currency: 'BRL' }}</strong> por pessoa
         </p>
+      }
       }
     </dl>
 
@@ -119,16 +129,25 @@ interface LinhaPagamento {
       [disabled]="!podeFechar()"
       class="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
     >
-      {{ fechando() ? 'Fechando...' : 'Confirmar fechamento · ' + (total() | currency: 'BRL') }}
+      {{ fechando() ? 'Enviando...' : rotuloBotao() + ' · ' + (total() | currency: 'BRL') }}
     </button>
     <p class="mt-2 text-center text-xs text-slate-400">Ao fechar, os itens saem do estoque.</p>
   `,
 })
 export class FechamentoComanda {
-  private readonly service = inject(ComandasService);
-
-  readonly comanda = input.required<Comanda>();
+  /** Valor dos itens (antes de taxa e desconto). */
+  readonly subtotalItens = input.required<number>({ alias: 'subtotal' });
+  /** Há itens para cobrar. */
+  readonly temItens = input(true);
+  /** Envia ao servidor (fechar comanda, venda de balcão...) e devolve a venda gravada. */
+  readonly enviar = input.required<(dados: DadosFechamento) => Observable<Comanda>>();
   readonly titulo = input('Fechar conta');
+  readonly rotuloBotao = input('Confirmar fechamento');
+  readonly permitirTaxa = input(true);
+  readonly permitirDividir = input(true);
+  readonly mostrarVoltar = input(true);
+  /** Sufixo dos ids dos campos (para não repetir ids na mesma página). */
+  readonly idCampos = input<string | number>('fechamento');
   /** Fechou com sucesso: a comanda já fechada (com total e troco). */
   readonly fechada = output<Comanda>();
   readonly voltar = output<void>();
@@ -147,10 +166,12 @@ export class FechamentoComanda {
   /** O erro foi por falta de estoque: mostra atalho para registrar entrada. */
   protected readonly erroDeEstoque = signal(false);
 
-  private readonly subtotalCentavos = computed(() => emCentavos(this.comanda().subtotal));
+  private readonly subtotalCentavos = computed(() => emCentavos(this.subtotalItens()));
+  /** A taxa só vale onde é permitida (venda de balcão não tem). */
+  private readonly cobrarTaxa = computed(() => this.permitirTaxa() && this.taxaServico());
   /** 10% do subtotal, arredondado como o backend (meio centavo para cima). */
   private readonly taxaCentavos = computed(() =>
-    this.taxaServico() ? Math.floor((this.subtotalCentavos() + 5) / 10) : 0,
+    this.cobrarTaxa() ? Math.floor((this.subtotalCentavos() + 5) / 10) : 0,
   );
   private readonly descontoCentavos = computed(() => emCentavos(this.desconto()));
   private readonly totalCentavos = computed(() =>
@@ -170,10 +191,8 @@ export class FechamentoComanda {
     this.pessoas() > 1 ? emReais(Math.ceil(this.totalCentavos() / this.pessoas())) : null,
   );
 
-  private readonly temItens = computed(() => this.comanda().itens.some((i) => !i.cancelado));
-
   protected readonly problema = computed<string | null>(() => {
-    if (!this.temItens()) return 'A comanda não tem itens para fechar.';
+    if (!this.temItens()) return 'Não há itens para cobrar.';
     if (this.descontoCentavos() < 0) return 'Desconto não pode ser negativo.';
     if (this.descontoCentavos() > this.subtotalCentavos() + this.taxaCentavos()) {
       return 'Desconto maior que o valor da comanda.';
@@ -230,21 +249,19 @@ export class FechamentoComanda {
     this.fechando.set(true);
     this.erro.set(null);
     this.erroDeEstoque.set(false);
-    this.service
-      .fechar(this.comanda().id, {
-        taxaServico: this.taxaServico(),
+    this.enviar()({
+        taxaServico: this.cobrarTaxa(),
         desconto: this.descontoCentavos() > 0 ? emReais(this.descontoCentavos()) : null,
         pessoas: this.pessoas() > 1 ? this.pessoas() : null,
         pagamentos: this.pagamentos().map((p) => ({ forma: p.forma, valor: emReais(emCentavos(p.valor)) })),
-      })
-      .subscribe({
+      }).subscribe({
         next: (fechada) => {
           this.fechando.set(false);
           this.fechada.emit(fechada);
         },
         error: (e) => {
           this.fechando.set(false);
-          const msg = mensagemDeErro(e, 'Não foi possível fechar a comanda.');
+          const msg = mensagemDeErro(e, 'Não foi possível concluir o pagamento.');
           this.erro.set(msg);
           this.erroDeEstoque.set(e instanceof HttpErrorResponse && e.status === 422 && msg.includes('Estoque insuficiente'));
           if (e instanceof HttpErrorResponse && e.status === 409) this.desatualizada.emit();
@@ -257,5 +274,6 @@ export class FechamentoComanda {
 export function mensagemComandaFechada(c: Comanda): string {
   const reais = (v: number | null) => (v ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const troco = c.troco && c.troco > 0 ? ` · troco ${reais(c.troco)}` : '';
-  return `Comanda ${c.numero} fechada: ${reais(c.total)}${troco}.`;
+  const qual = c.tipo === 'BALCAO' ? `Venda de balcão nº ${c.numero} concluída` : `Comanda ${c.numero} fechada`;
+  return `${qual}: ${reais(c.total)}${troco}.`;
 }

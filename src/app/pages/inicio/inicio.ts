@@ -5,11 +5,11 @@ import { RouterLink } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
-import { Comanda, ComandaResumo, ComandasService } from '../../core/comandas/comandas.service';
+import { Comanda, ComandaResumo, ComandasService, FechamentoComanda } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { DashboardResumo } from '../../core/models/dashboard.models';
 import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
-import { FechamentoComanda, mensagemComandaFechada } from '../comandas/fechamento-comanda';
+import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from '../comandas/fechamento-comanda';
 
 /** De quanto em quanto tempo a lista de comandas abertas se atualiza sozinha. */
 const ATUALIZAR_COMANDAS_MS = 30_000;
@@ -20,7 +20,7 @@ const ATUALIZAR_COMANDAS_MS = 30_000;
  */
 @Component({
   selector: 'app-inicio',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, FechamentoComanda],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, PainelPagamento],
   templateUrl: './inicio.html',
 })
 export class Inicio {
@@ -143,6 +143,10 @@ export class Inicio {
   protected cliqueNoFundo(evento: MouseEvent): void {
     if (evento.target === this.dialogo().nativeElement) this.fecharPopup();
   }
+
+  /** Usado pelo painel de pagamento do pop-up. */
+  protected readonly enviarFechamento = (dados: FechamentoComanda) =>
+    this.comandasService.fechar(this.selecionada()!.id, dados);
 
   protected aoFecharComanda(fechada: Comanda): void {
     this.fecharPopup();
