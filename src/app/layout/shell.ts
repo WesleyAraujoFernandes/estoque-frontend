@@ -27,9 +27,22 @@ export class Shell {
   private readonly alerta = inject(AlertaReposicaoService);
   /** Produtos ativos no estoque mínimo ou abaixo (indicador do menu). */
   protected readonly aRepor = this.alerta.quantidade;
+  /** Produtos ativos com saldo zero (indicador vermelho do menu). */
+  protected readonly semEstoque = this.alerta.semEstoque;
   protected readonly textoAlerta = computed(() => {
     const n = this.aRepor();
     return n === 1 ? '1 produto precisa de reposição' : `${n} produtos precisam de reposição`;
+  });
+  protected readonly textoSemEstoque = computed(() => {
+    const n = this.semEstoque();
+    return n === 1 ? '1 produto sem estoque' : `${n} produtos sem estoque`;
+  });
+  /** Texto do botão do menu no celular, com os dois avisos. */
+  protected readonly rotuloBotaoMenu = computed(() => {
+    const avisos = [this.aRepor() > 0 ? this.textoAlerta() : null, this.semEstoque() > 0 ? this.textoSemEstoque() : null]
+      .filter(Boolean)
+      .join(', ');
+    return avisos ? `Abrir menu (${avisos})` : 'Abrir menu';
   });
   protected readonly perfil = computed(() => {
     const p = this.usuario()?.perfil;

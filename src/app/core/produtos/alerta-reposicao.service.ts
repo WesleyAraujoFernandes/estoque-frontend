@@ -10,7 +10,8 @@ const INTERVALO_MS = 60_000;
 const INTERVALO_MINIMO_MS = 15_000;
 
 /**
- * Quantos produtos ativos estão no estoque mínimo ou abaixo, para o indicador discreto do menu.
+ * Quantos produtos ativos estão no estoque mínimo ou abaixo e quantos estão sem estoque,
+ * para os indicadores discretos do menu.
  * Atualiza a cada minuto e quando o usuário troca de tela (no máximo a cada 15 s).
  * Falhas são ignoradas: o indicador só some até a próxima consulta dar certo.
  */
@@ -19,7 +20,11 @@ export class AlertaReposicaoService {
   private readonly http = inject(HttpClient);
 
   private readonly _quantidade = signal(0);
+  /** No estoque mínimo ou abaixo (inclui os sem estoque). */
   readonly quantidade = this._quantidade.asReadonly();
+  private readonly _semEstoque = signal(0);
+  /** Com saldo zero. */
+  readonly semEstoque = this._semEstoque.asReadonly();
 
   private timer?: ReturnType<typeof setInterval>;
   private ultimaConsulta = 0;
@@ -38,6 +43,7 @@ export class AlertaReposicaoService {
     clearInterval(this.timer);
     this.timer = undefined;
     this._quantidade.set(0);
+    this._semEstoque.set(0);
   }
 
   /** Reconsulta; sem `forcar`, ignora se a última consulta foi há menos de 15 s. */
@@ -46,7 +52,11 @@ export class AlertaReposicaoService {
     if (!forcar && agora - this.ultimaConsulta < INTERVALO_MINIMO_MS) return;
     this.ultimaConsulta = agora;
     this.http.get<DashboardResumo>(`${environment.apiUrl}/dashboard/resumo`).subscribe({
-      next: (r) => this._quantidade.set(r.produtosAbaixoDoMinimo),
+      next: (r) => {
+        this._quantidade.set(r.produtosAbaixoDoMinimo);
+        // Backend antigo não manda o campo: sem indicador até ser atualizado.
+        this._semEstoque.set(r.produtosSemEstoque ?? 0);
+      },
       error: () => {},
     });
   }

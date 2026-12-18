@@ -32,9 +32,18 @@
                     <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="item.icone" />
                   </svg>
                   {{ item.rotulo }}
+                  @if (item.alertaReposicao && semEstoque() > 0) {
+                    <span
+                      class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-red-500/15 px-1.5 text-[11px] font-semibold tabular-nums leading-5 text-red-300 ring-1 ring-inset ring-red-400/30"
+                      [title]="textoSemEstoque()"
+                    >
+                      {{ semEstoque() }}<span class="sr-only"> {{ semEstoque() === 1 ? 'produto' : 'produtos' }} sem estoque</span>
+                    </span>
+                  }
                   @if (item.alertaReposicao && aRepor() > 0) {
                     <span
-                      class="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400/15 px-1.5 text-[11px] font-semibold tabular-nums leading-5 text-amber-300 ring-1 ring-inset ring-amber-400/30"
+                      [class.ml-auto]="semEstoque() === 0"
+                      class="inline-flex min-w-5 items-center justify-center rounded-full bg-amber-400/15 px-1.5 text-[11px] font-semibold tabular-nums leading-5 text-amber-300 ring-1 ring-inset ring-amber-400/30"
                       [title]="textoAlerta()"
                     >
                       {{ aRepor() }}<span class="sr-only"> {{ aRepor() === 1 ? 'produto precisa' : 'produtos precisam' }} de reposição</span>
@@ -58,10 +67,10 @@
         type="button"
         class="relative rounded-md p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
         (click)="lateralAberta.set(true)"
-        [attr.aria-label]="aRepor() > 0 ? 'Abrir menu (' + textoAlerta() + ')' : 'Abrir menu'"
+        [attr.aria-label]="rotuloBotaoMenu()"
       >
         @if (aRepor() > 0) {
-          <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white" aria-hidden="true"></span>
+          <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white" [class]="semEstoque() > 0 ? 'bg-red-500' : 'bg-amber-500'" aria-hidden="true"></span>
         }
         <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
