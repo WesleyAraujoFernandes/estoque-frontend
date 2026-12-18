@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Comanda, ComandaResumo, ComandasService } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { DashboardResumo } from '../../core/models/dashboard.models';
+import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
 import { FechamentoComanda, mensagemComandaFechada } from '../comandas/fechamento-comanda';
 
 /** De quanto em quanto tempo a lista de comandas abertas se atualiza sozinha. */
@@ -26,6 +27,7 @@ export class Inicio {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly comandasService = inject(ComandasService);
+  private readonly produtosService = inject(ProdutosService);
 
   protected readonly resumo = signal<DashboardResumo | null>(null);
   protected readonly carregando = signal(true);
@@ -36,6 +38,11 @@ export class Inicio {
     const h = new Date().getHours();
     return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
   });
+
+  // ---------- Reposição ----------
+  protected readonly LIMITE_REPOSICAO = 6;
+  /** Ativos no mínimo ou abaixo, mais críticos primeiro (vazio esconde a seção). */
+  protected readonly reposicao = signal<Produto[]>([]);
 
   // ---------- Comandas abertas ----------
   protected readonly comandas = signal<ComandaResumo[] | null>(null);
@@ -74,6 +81,8 @@ export class Inicio {
       },
     });
     this.carregarComandas();
+    // Falha aqui não deve esconder o resto do início: só não mostra a lista.
+    this.produtosService.reposicao().subscribe({ next: (lista) => this.reposicao.set(lista), error: () => {} });
   }
 
   private carregarComandas(): void {

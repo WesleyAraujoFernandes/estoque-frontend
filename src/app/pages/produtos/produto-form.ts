@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -46,6 +46,14 @@ const MSG_OBRIGATORIO: Record<string, string> = {
   estoqueMinimo: 'Informe o estoque mínimo (pode ser 0).',
 };
 
+/** Estoque ideal (opcional) maior que o mínimo. Revalidado quando o mínimo muda. */
+function idealMaiorQueMinimo(c: AbstractControl): ValidationErrors | null {
+  const ideal = c.value;
+  const minimo = c.parent?.get('estoqueMinimo')?.value;
+  if (ideal === null || ideal === '' || minimo === null || minimo === '') return null;
+  return Number(ideal) > Number(minimo) ? null : { idealMaiorQueMinimo: true };
+}
+
 /** Novo produto (/cadastros/produtos/novo) e edição (/cadastros/produtos/:id). */
 @Component({
   selector: 'app-produto-form',
@@ -84,6 +92,7 @@ export class ProdutoForm {
     precoCusto: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(PRECO_MAXIMO), centavos]),
     precoVenda: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(PRECO_MAXIMO), centavos]),
     estoqueMinimo: this.fb.control<number | null>(0, [Validators.required, Validators.min(0), inteiro]),
+    estoqueIdeal: this.fb.control<number | null>(null, [Validators.min(0), inteiro, idealMaiorQueMinimo]),
     estoqueInicial: this.fb.control<number | null>(null, [Validators.min(0), inteiro]),
   });
 
@@ -106,6 +115,10 @@ export class ProdutoForm {
   });
 
   constructor() {
+    // O estoque ideal é validado contra o mínimo: revalida quando o mínimo muda.
+    this.form.controls.estoqueMinimo.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.form.controls.estoqueIdeal.updateValueAndValidity({ emitEvent: false }));
     inject(TiposProdutoService).listar().subscribe({
       next: (t) => this.tipos.set(t),
       error: (e) => this.erro.set(mensagemDeErro(e, 'Não foi possível carregar os tipos de produto.')),
@@ -136,6 +149,7 @@ export class ProdutoForm {
           precoCusto: p.precoCusto,
           precoVenda: p.precoVenda,
           estoqueMinimo: p.estoqueMinimo,
+          estoqueIdeal: p.estoqueIdeal,
         });
         this.carregando.set(false);
       },
@@ -154,6 +168,7 @@ export class ProdutoForm {
     if (c.hasError('required')) return MSG_OBRIGATORIO[campo] ?? 'Campo obrigatório.';
     if (c.hasError('min')) return 'Não pode ser negativo.';
     if (c.hasError('inteiro')) return 'Use um número inteiro.';
+    if (c.hasError('idealMaiorQueMinimo')) return 'Deve ser maior que o estoque mínimo.';
     if (c.hasError('centavos')) return 'Use no máximo 2 casas decimais.';
     if (c.hasError('max')) return 'Valor muito alto.';
     if (c.hasError('maxlength')) return `Máximo de ${c.getError('maxlength').requiredLength} caracteres.`;
@@ -179,6 +194,7 @@ export class ProdutoForm {
       precoCusto: Number(v.precoCusto),
       precoVenda: Number(v.precoVenda),
       estoqueMinimo: Number(v.estoqueMinimo),
+      estoqueIdeal: v.estoqueIdeal === null || (v.estoqueIdeal as unknown) === '' ? null : Number(v.estoqueIdeal),
       categoriaId: Number(v.categoriaId),
       fornecedorId: v.fornecedorId ? Number(v.fornecedorId) : null,
       ...(p ? {} : { estoqueInicial: v.estoqueInicial ? Number(v.estoqueInicial) : null }),

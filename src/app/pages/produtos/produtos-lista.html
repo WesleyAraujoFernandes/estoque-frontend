@@ -57,7 +57,7 @@
   </div>
   <label class="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
     <input type="checkbox" [checked]="abaixoDoMinimo()" (change)="alternarAbaixoDoMinimo($event)" class="h-4 w-4 accent-emerald-600" />
-    Abaixo do mínimo
+    Precisa repor
   </label>
   @if (filtrando()) {
     <button type="button" (click)="limparFiltros()" class="text-sm font-medium text-slate-500 hover:text-slate-800">Limpar filtros</button>
@@ -94,11 +94,19 @@
               </td>
               <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ p.categoria.nome }}</td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
-                <span class="font-medium" [class]="p.abaixoDoMinimo ? 'text-red-700' : 'text-slate-900'">
+                @if (p.abaixoDoMinimo && p.ativo) {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900" [title]="'Saldo no estoque mínimo (' + p.estoqueMinimo + ') ou abaixo'">
+                    <span aria-hidden="true">▲</span>{{ p.quantidade <= 0 ? 'Sem estoque · repor' : 'Repor' }}
+                  </span>
+                }
+                <span class="ml-1 font-medium" [class]="p.abaixoDoMinimo && p.ativo ? 'text-amber-800' : 'text-slate-900'">
                   {{ p.quantidade | number }} {{ p.unidade }}
                 </span>
-                <p class="text-xs" [class]="p.abaixoDoMinimo ? 'text-red-600' : 'text-slate-400'">
-                  {{ p.abaixoDoMinimo ? 'Abaixo do mínimo' : 'mín.' }} ({{ p.estoqueMinimo | number }})
+                <p class="text-xs text-slate-400">
+                  mín. {{ p.estoqueMinimo | number }}
+                  @if (p.abaixoDoMinimo && p.ativo && p.sugestaoReposicao) {
+                    · <span class="font-medium text-amber-800">comprar {{ p.sugestaoReposicao | number }}</span>
+                  }
                 </p>
               </td>
               <td class="hidden px-4 py-3 text-right whitespace-nowrap text-slate-700 sm:table-cell">
@@ -112,6 +120,15 @@
                 }
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
+                @if (p.ativo && p.abaixoDoMinimo) {
+                  <a
+                    routerLink="/estoque/movimentacoes/nova"
+                    [queryParams]="{ produtoId: p.id, tipo: 'ENTRADA' }"
+                    class="mr-3 font-medium text-amber-800 hover:text-amber-950"
+                    title="Registrar a chegada da compra"
+                    >Entrada</a
+                  >
+                }
                 @if (p.ativo) {
                   <a
                     routerLink="/estoque/movimentacoes/nova"

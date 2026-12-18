@@ -29,7 +29,12 @@ export interface Produto {
   precoVenda: number;
   quantidade: number;
   estoqueMinimo: number;
+  /** Até quanto repor; opcional, maior que o mínimo. */
+  estoqueIdeal: number | null;
+  /** Precisa de reposição: saldo no mínimo ou abaixo. */
   abaixoDoMinimo: boolean;
+  /** Quanto comprar para chegar ao estoque ideal (null se não precisa repor ou sem ideal). */
+  sugestaoReposicao: number | null;
   ativo: boolean;
   /** Tipo de produto (no backend: categoria). */
   categoria: Ref;
@@ -47,6 +52,7 @@ export interface ProdutoDados {
   precoCusto: number;
   precoVenda: number;
   estoqueMinimo: number;
+  estoqueIdeal: number | null;
   categoriaId: number;
   fornecedorId: number | null;
   /** Só na criação: gera uma entrada de estoque automática. Ignorado na edição. */
@@ -81,6 +87,11 @@ export class ProdutosService {
     if (f.ativo !== null && f.ativo !== undefined) params = params.set('ativo', f.ativo);
     if (f.abaixoDoMinimo) params = params.set('abaixoDoMinimo', true);
     return this.http.get<Pagina<Produto>>(this.url, { params });
+  }
+
+  /** Ativos no mínimo ou abaixo, do mais crítico (zerados) para o menos. */
+  reposicao(): Observable<Produto[]> {
+    return this.http.get<Produto[]>(`${this.url}/reposicao`);
   }
 
   buscar(id: number): Observable<Produto> {

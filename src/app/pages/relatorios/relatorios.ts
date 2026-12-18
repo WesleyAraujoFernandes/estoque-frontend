@@ -329,10 +329,10 @@ export class Relatorios {
         if (!r) return;
         baixarCsv(
           `estoque_${this.hoje}`,
-          ['SKU', 'Produto', 'Tipo', 'Unidade', 'Saldo', 'Mínimo', 'Abaixo do mínimo', 'Preço de custo (R$)', 'Preço de venda (R$)', 'Valor a custo (R$)', 'Valor a venda (R$)'],
+          ['SKU', 'Produto', 'Tipo', 'Unidade', 'Saldo', 'Mínimo', 'Ideal', 'Precisa repor', 'Comprar', 'Preço de custo (R$)', 'Preço de venda (R$)', 'Valor a custo (R$)', 'Valor a venda (R$)'],
           r.itens.map((p) => [
             p.sku, p.nome, p.categoria, ROTULO_UNIDADE[p.unidade], p.quantidade, p.estoqueMinimo,
-            p.abaixoDoMinimo, p.precoCusto, p.precoVenda, p.valorCusto, p.valorVenda,
+            p.estoqueIdeal, p.abaixoDoMinimo, p.sugestaoReposicao, p.precoCusto, p.precoVenda, p.valorCusto, p.valorVenda,
           ]),
         );
         return;

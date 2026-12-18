@@ -1,6 +1,6 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -37,7 +37,8 @@ export class ProdutosLista {
   private readonly busca = signal('');
   protected readonly tipoId = signal<number | null>(null);
   protected readonly status = signal<FiltroStatus>('todos');
-  protected readonly abaixoDoMinimo = signal(false);
+  /** ?repor=1 (link "Ver todos" do início) já abre filtrando quem precisa de reposição. */
+  protected readonly abaixoDoMinimo = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('repor') === '1');
   protected readonly numeroPagina = signal(0);
 
   protected readonly produtos = computed(() => this.pagina()?.content ?? []);

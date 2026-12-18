@@ -107,9 +107,22 @@
         @if (produto(); as p) {
           <div>
             <p class="block text-sm font-medium text-slate-700">Saldo atual</p>
-            <p class="mt-1 py-2 text-lg font-semibold" [class]="p.abaixoDoMinimo ? 'text-red-700' : 'text-slate-900'">
+            <p class="mt-1 py-2 text-lg font-semibold" [class]="p.abaixoDoMinimo ? 'text-amber-700' : 'text-slate-900'">
               {{ p.quantidade | number }} {{ p.unidade }}
             </p>
+            @if (p.abaixoDoMinimo && p.ativo) {
+              <div class="mb-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+                <p class="font-semibold"><span aria-hidden="true">▲ </span>Precisa de reposição</p>
+                <p class="mt-0.5">
+                  @if (p.sugestaoReposicao) {
+                    Comprar {{ p.sugestaoReposicao | number }} {{ p.unidade }} para chegar ao estoque ideal.
+                  } @else {
+                    Está no estoque mínimo ou abaixo. Informe o estoque ideal para o sistema sugerir quanto comprar.
+                  }
+                </p>
+                <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id, tipo: 'ENTRADA' }" class="mt-1 inline-block font-semibold underline">Registrar entrada</a>
+              </div>
+            }
             <p class="text-xs text-slate-500">Muda só por entradas, saídas e ajustes.</p>
             <p class="mt-1 text-xs">
               @if (p.ativo) {
@@ -141,7 +154,19 @@
           @if (msg('estoqueMinimo'); as m) {
             <p class="mt-1 text-xs text-red-600">{{ m }}</p>
           } @else {
-            <p class="mt-1 text-xs text-slate-500">Abaixo disso, o produto aparece em alerta.</p>
+            <p class="mt-1 text-xs text-slate-500">Ao chegar nele, o produto aparece como "Repor".</p>
+          }
+        </div>
+
+        <div>
+          <label for="estoqueIdeal" class="block text-sm font-medium text-slate-700">
+            Estoque ideal <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input id="estoqueIdeal" type="number" inputmode="numeric" min="0" step="1" formControlName="estoqueIdeal" class="campo mt-1" [class.campo-erro]="msg('estoqueIdeal')" />
+          @if (msg('estoqueIdeal'); as m) {
+            <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+          } @else {
+            <p class="mt-1 text-xs text-slate-500">Até quanto repor. A sugestão de compra é ideal − saldo.</p>
           }
         </div>
       </div>

@@ -62,6 +62,9 @@ export interface PosicaoEstoque {
   unidade: UnidadeMedida;
   quantidade: number;
   estoqueMinimo: number;
+  estoqueIdeal: number | null;
+  /** Quanto comprar para chegar ao estoque ideal (só quando no mínimo ou abaixo). */
+  sugestaoReposicao: number | null;
   precoCusto: number;
   precoVenda: number;
   valorCusto: number;
