@@ -16,6 +16,7 @@ import {
   VendasRelatorio,
 } from '../../core/relatorios/relatorios.service';
 import { TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+import { GraficoBarras, PontoGrafico } from '../../shared/grafico-barras';
 
 export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'cancelamentos';
 
@@ -55,7 +56,7 @@ const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
  */
 @Component({
   selector: 'app-relatorios',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, RouterLinkActive],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, RouterLinkActive, GraficoBarras],
   templateUrl: './relatorios.html',
 })
 export class Relatorios {
@@ -264,19 +265,42 @@ export class Relatorios {
     return [...meses.values()];
   });
   protected readonly porMes = computed(() => (this.vendas().dados?.porDia.length ?? 0) > 62);
-  protected readonly maiorFaturamento = computed(() => Math.max(0, ...this.pontosVendas().map((p) => p.faturamento)));
-  /** Índice da barra sob o mouse/foco (tooltip). */
-  protected readonly barraAtiva = signal<number | null>(null);
-  /** Rótulos do eixo x: primeiro, meio e último, sem amontoar. */
-  protected readonly indicesRotulo = computed(() => {
-    const n = this.pontosVendas().length;
-    return new Set(n <= 8 ? [...Array(n).keys()] : [0, Math.floor((n - 1) / 2), n - 1]);
+  /** Pontos do gráfico por dia/mês. */
+  protected readonly graficoVendas = computed<PontoGrafico[]>(() =>
+    this.pontosVendas().map((p) => ({
+      rotulo: p.rotulo,
+      rotuloCurto: p.rotuloCurto,
+      valor: p.faturamento,
+      detalhe: `${p.comandas} ${p.comandas === 1 ? 'comanda' : 'comandas'}`,
+    })),
+  );
+
+  // ---------- Vendas: gráfico por hora ----------
+
+  protected readonly medidasHora = [
+    { v: 'faturamento' as const, r: 'Faturamento' },
+    { v: 'comandas' as const, r: 'Comandas' },
+  ];
+  protected readonly medidaHora = signal<'faturamento' | 'comandas'>('faturamento');
+
+  protected readonly graficoHoras = computed<PontoGrafico[]>(() => {
+    const porFaturamento = this.medidaHora() === 'faturamento';
+    return (this.vendas().dados?.porHora ?? []).map((h) => ({
+      rotulo: `${h.hora}h às ${h.hora}h59`,
+      rotuloCurto: `${h.hora}h`,
+      valor: porFaturamento ? h.faturamento : h.comandas,
+      detalhe: porFaturamento
+        ? `${h.comandas} ${h.comandas === 1 ? 'comanda' : 'comandas'}`
+        : h.faturamento.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }),
+    }));
   });
 
-  protected altura(v: number): number {
-    const max = this.maiorFaturamento();
-    return max > 0 ? (v / max) * 100 : 0;
-  }
+  /** Faixa de hora com maior valor na medida escolhida (ex.: "20h às 20h59"). */
+  protected readonly horaDePico = computed(() => {
+    const pontos = this.graficoHoras();
+    const max = Math.max(0, ...pontos.map((p) => p.valor));
+    return max > 0 ? (pontos.find((p) => p.valor === max)?.rotulo ?? null) : null;
+  });
 
   protected readonly totalRecebido = computed(() =>
     (this.vendas().dados?.porForma ?? []).reduce((s, f) => s + f.valor, 0),
@@ -304,10 +328,16 @@ export class Relatorios {
       case 'vendas': {
         const v = this.vendas().dados;
         if (!v) return;
+        // Por dia e, abaixo, por hora do dia (coluna "Período" serve às duas).
         baixarCsv(
           `vendas_${this.sufixo()}`,
-          ['Data', 'Comandas', 'Faturamento (R$)'],
-          v.porDia.map((d) => [dataCsv(d.data), d.comandas, d.faturamento]),
+          ['Período', 'Comandas', 'Faturamento (R$)'],
+          [
+            ...v.porDia.map((d) => [dataCsv(d.data), d.comandas, d.faturamento]),
+            [],
+            ['Por hora do dia (todos os dias do período)'],
+            ...v.porHora.map((h) => [`${h.hora}h`, h.comandas, h.faturamento]),
+          ],
         );
         return;
       }

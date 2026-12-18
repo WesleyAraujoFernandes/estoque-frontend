@@ -28,6 +28,8 @@ export interface VendasRelatorio {
   porForma: { forma: FormaPagamento; valor: number }[];
   /** Todos os dias do período, inclusive sem venda. */
   porDia: { data: string; comandas: number; faturamento: number }[];
+  /** 24 registros (0 a 23h, hora do fechamento), somando todos os dias do período. */
+  porHora: { hora: number; comandas: number; faturamento: number }[];
 }
 
 export interface ProdutoVendido {
