@@ -7,6 +7,8 @@ export interface ItemMenu {
   icone: string;
   /** Se informado, só esses perfis veem o item. */
   perfis?: Perfil[];
+  /** Mostra ao lado do item o indicador discreto de produtos a repor. */
+  alertaReposicao?: boolean;
 }
 
 export interface SecaoMenu {
@@ -69,7 +71,7 @@ export const MENU: SecaoMenu[] = [
   {
     titulo: 'Cadastros',
     itens: [
-      { rotulo: 'Produtos', rota: '/cadastros/produtos', icone: ICONE.produtos },
+      { rotulo: 'Produtos', rota: '/cadastros/produtos', icone: ICONE.produtos, alertaReposicao: true },
       {
         rotulo: 'Tipos de produto',
         rota: '/cadastros/tipos-produto',

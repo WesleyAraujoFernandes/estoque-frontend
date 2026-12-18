@@ -1,9 +1,10 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 
 import { AuthService } from '../core/auth/auth.service';
+import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { ROTULO_PERFIL } from '../core/models/auth.models';
 import { MENU } from './menu';
 
@@ -23,6 +24,13 @@ export class Shell {
   protected readonly lateralAberta = signal(false);
 
   protected readonly usuario = this.auth.usuario;
+  private readonly alerta = inject(AlertaReposicaoService);
+  /** Produtos ativos no estoque mínimo ou abaixo (indicador do menu). */
+  protected readonly aRepor = this.alerta.quantidade;
+  protected readonly textoAlerta = computed(() => {
+    const n = this.aRepor();
+    return n === 1 ? '1 produto precisa de reposição' : `${n} produtos precisam de reposição`;
+  });
   protected readonly perfil = computed(() => {
     const p = this.usuario()?.perfil;
     return p ? ROTULO_PERFIL[p] : '';
@@ -46,6 +54,9 @@ export class Shell {
   });
 
   constructor() {
+    this.alerta.iniciar();
+    inject(DestroyRef).onDestroy(() => this.alerta.parar());
+
     inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -54,6 +65,8 @@ export class Shell {
       .subscribe(() => {
         this.lateralAberta.set(false);
         this.menuAberto.set(false);
+        // Depois de uma entrada, venda ou ajuste, o indicador se acerta ao trocar de tela.
+        this.alerta.atualizar();
       });
   }
 
