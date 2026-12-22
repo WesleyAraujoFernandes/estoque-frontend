@@ -2,6 +2,7 @@ import { Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
+import { AlertasService } from '../../core/alertas/alertas.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 
@@ -12,6 +13,7 @@ import { mensagemDeErro } from '../../core/http-erro';
 })
 export class Login {
   private readonly auth = inject(AuthService);
+  private readonly alertas = inject(AlertasService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -45,7 +47,10 @@ export class Login {
     const { email, senha } = this.form.getRawValue();
     this.auth.login({ email: email.trim(), senha }).subscribe({
       // Depois do login, sempre vai para a tela inicial.
-      next: () => this.router.navigateByUrl('/inicio'),
+      next: () => {
+        this.alertas.registrarLogin();
+        this.router.navigateByUrl('/inicio');
+      },
       error: (e) => {
         this.erro.set(mensagemDeErro(e, 'Não foi possível entrar. Tente novamente.'));
         this.enviando.set(false);
