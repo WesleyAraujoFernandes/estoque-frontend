@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { Pagina } from '../../core/models/comum.models';
 import {
   FiltroMovimentacoes,
   Movimentacao,
+  MovimentacaoAgrupada,
   MovimentacoesService,
   ROTULO_TIPO,
   TIPOS_MOVIMENTACAO,
@@ -17,11 +18,19 @@ import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
 
 const TAMANHO_PAGINA = 20;
+/** Limite de movimentações mostradas ao abrir um grupo. */
+const MAXIMO_DETALHES = 500;
 
-/** Histórico de movimentações (/estoque/movimentacoes?produtoId=...). */
+/** Um grupo aberto: carregando, com erro ou com as movimentações. */
+interface Detalhe {
+  itens: Movimentacao[] | null;
+  erro: string | null;
+}
+
+/** Histórico de movimentações, somadas por dia, produto e tipo (/estoque/movimentacoes?produtoId=...). */
 @Component({
   selector: 'app-movimentacoes-lista',
-  imports: [RouterLink, DatePipe, DecimalPipe, CurrencyPipe, SeletorProduto],
+  imports: [RouterLink, DatePipe, DecimalPipe, CurrencyPipe, NgTemplateOutlet, SeletorProduto],
   templateUrl: './movimentacoes-lista.html',
 })
 export class MovimentacoesLista {
@@ -34,7 +43,7 @@ export class MovimentacoesLista {
   protected readonly tipos = TIPOS_MOVIMENTACAO;
   protected readonly rotuloTipo = ROTULO_TIPO;
 
-  protected readonly pagina = signal<Pagina<Movimentacao> | null>(null);
+  protected readonly pagina = signal<Pagina<MovimentacaoAgrupada> | null>(null);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
   /** Mensagem vinda do formulário depois de registrar (history.state). */
@@ -47,7 +56,11 @@ export class MovimentacoesLista {
   protected readonly dataFim = signal('');
   protected readonly numeroPagina = signal(0);
 
-  protected readonly movimentacoes = computed(() => this.pagina()?.content ?? []);
+  /** Grupos abertos, pela chave do grupo. */
+  protected readonly abertos = signal<Record<string, Detalhe>>({});
+  protected readonly maximoDetalhes = MAXIMO_DETALHES;
+
+  protected readonly grupos = computed(() => this.pagina()?.content ?? []);
   protected readonly filtrando = computed(
     () => !!this.produto() || !!this.tipo() || !!this.dataInicio() || !!this.dataFim(),
   );
@@ -56,6 +69,7 @@ export class MovimentacoesLista {
   );
 
   private requisicao?: Subscription;
+  private detalhes = new Subscription();
 
   constructor() {
     if (history.state?.mensagem) history.replaceState({ ...history.state, mensagem: null }, '');
@@ -81,15 +95,21 @@ export class MovimentacoesLista {
       untracked(() => this.carregar(filtro));
     });
 
-    inject(DestroyRef).onDestroy(() => this.requisicao?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.requisicao?.unsubscribe();
+      this.detalhes.unsubscribe();
+    });
   }
 
   private carregar(filtro: FiltroMovimentacoes): void {
     this.requisicao?.unsubscribe();
     this.carregando.set(true);
     this.erro.set(null);
-    this.requisicao = this.service.listar(filtro).subscribe({
+    this.requisicao = this.service.listarAgrupadas(filtro).subscribe({
       next: (p) => {
+        this.detalhes.unsubscribe();
+        this.detalhes = new Subscription();
+        this.abertos.set({});
         this.pagina.set(p);
         this.carregando.set(false);
       },
@@ -98,6 +118,41 @@ export class MovimentacoesLista {
         this.carregando.set(false);
       },
     });
+  }
+
+  protected chave(g: MovimentacaoAgrupada): string {
+    return `${g.data}-${g.produtoId}-${g.tipo}`;
+  }
+
+  /** Abre ou fecha um grupo, buscando as movimentações dele. */
+  protected alternar(g: MovimentacaoAgrupada): void {
+    const chave = this.chave(g);
+    if (this.abertos()[chave]) {
+      this.abertos.update(({ [chave]: _, ...resto }) => resto);
+      return;
+    }
+    this.definirDetalhe(chave, { itens: null, erro: null });
+    this.detalhes.add(
+      this.service
+        .listar({ produtoId: g.produtoId, tipo: g.tipo, dataInicio: g.data, dataFim: g.data, size: MAXIMO_DETALHES })
+        .subscribe({
+          next: (p) => this.preencherDetalhe(chave, { itens: p.content, erro: null }),
+          error: (e) =>
+            this.preencherDetalhe(chave, {
+              itens: null,
+              erro: mensagemDeErro(e, 'Não foi possível carregar as movimentações deste grupo.'),
+            }),
+        }),
+    );
+  }
+
+  /** Ignora a resposta se o grupo já foi fechado. */
+  private preencherDetalhe(chave: string, detalhe: Detalhe): void {
+    if (this.abertos()[chave]) this.definirDetalhe(chave, detalhe);
+  }
+
+  private definirDetalhe(chave: string, detalhe: Detalhe): void {
+    this.abertos.update((a) => ({ ...a, [chave]: detalhe }));
   }
 
   protected escolherProduto(p: Produto | null): void {
