@@ -87,7 +87,16 @@
           <div class="min-w-0">
             <p class="font-medium text-slate-900">{{ p.nome }}</p>
             <p class="text-xs text-slate-500">
-              {{ p.sku }}{{ p.fornecedor ? ' · ' + p.fornecedor.nome : '' }}
+              {{ p.sku }}
+              @if (maisBarato(p); as f) {
+                · {{ p.fornecedores.length > 1 ? 'mais barato: ' : '' }}<span class="font-medium text-slate-700">{{ f.nome }}</span>,
+                {{ f.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-4' }}/{{ p.unidade }}
+                @if (f.unidadesPorEmbalagem > 1) {
+                  (embalagem com {{ f.unidadesPorEmbalagem | number }})
+                }
+              } @else if (p.fornecedores.length) {
+                · {{ p.fornecedores[0].nome }}
+              }
             </p>
           </div>
           <div class="flex items-center gap-4">

@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
@@ -54,10 +54,23 @@ function idealMaiorQueMinimo(c: AbstractControl): ValidationErrors | null {
   return Number(ideal) > Number(minimo) ? null : { idealMaiorQueMinimo: true };
 }
 
+/** Uma linha da lista de fornecedores do produto. */
+interface LinhaFornecedor {
+  fornecedorId: number | null;
+  precoEmbalagem: number | null;
+  unidadesPorEmbalagem: number | null;
+}
+
+/** O mesmo fornecedor não pode aparecer em duas linhas. */
+function semRepetidos(c: AbstractControl): ValidationErrors | null {
+  const ids = (c.value as LinhaFornecedor[]).map((l) => l.fornecedorId).filter((id) => id !== null);
+  return new Set(ids).size === ids.length ? null : { repetido: true };
+}
+
 /** Novo produto (/cadastros/produtos/novo) e edição (/cadastros/produtos/:id). */
 @Component({
   selector: 'app-produto-form',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe],
   templateUrl: './produto-form.html',
 })
 export class ProdutoForm {
@@ -88,7 +101,7 @@ export class ProdutoForm {
     descricao: ['', [Validators.maxLength(1000)]],
     unidade: ['UN' as UnidadeMedida, [Validators.required]],
     categoriaId: this.fb.control<number | null>(null, [Validators.required]),
-    fornecedorId: this.fb.control<number | null>(null),
+    fornecedores: this.fb.array<ReturnType<ProdutoForm['novaLinha']>>([], [semRepetidos]),
     precoCusto: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(PRECO_MAXIMO), centavos]),
     precoVenda: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(PRECO_MAXIMO), centavos]),
     estoqueMinimo: this.fb.control<number | null>(0, [Validators.required, Validators.min(0), inteiro]),
@@ -106,12 +119,31 @@ export class ProdutoForm {
   });
 
   /**
-   * Fornecedores ativos e, na edição, também o fornecedor atual se estiver inativo
+   * Fornecedores ativos e, na edição, também os já vinculados que estiverem inativos
    * (o backend só proíbe vincular um fornecedor inativo novo).
    */
   protected readonly opcoesFornecedor = computed(() => {
-    const atual = this.produto()?.fornecedor?.id;
-    return this.fornecedores().filter((f) => f.ativo || f.id === atual);
+    const atuais = new Set(this.produto()?.fornecedores.map((f) => f.fornecedorId));
+    return this.fornecedores().filter((f) => f.ativo || atuais.has(f.id));
+  });
+
+  /** Preço de uma unidade em cada linha; null se falta algum dado. */
+  protected readonly precosUnitarios = computed(() =>
+    (this.valores().fornecedores ?? []).map((l) => {
+      const preco = Number(l?.precoEmbalagem);
+      const unidades = Number(l?.unidadesPorEmbalagem);
+      return preco > 0 && unidades > 0 ? preco / unidades : null;
+    }),
+  );
+
+  /** Menor preço por unidade entre os fornecedores ativos; null se há menos de dois para comparar. */
+  protected readonly menorPreco = computed(() => {
+    const inativos = new Set(this.fornecedores().filter((f) => !f.ativo).map((f) => f.id));
+    const linhas = this.valores().fornecedores ?? [];
+    const precos = this.precosUnitarios().filter(
+      (p, i): p is number => p !== null && !!linhas[i]?.fornecedorId && !inativos.has(linhas[i]!.fornecedorId!),
+    );
+    return precos.length > 1 ? Math.min(...precos) : null;
   });
 
   constructor() {
@@ -134,6 +166,40 @@ export class ProdutoForm {
     });
   }
 
+  private novaLinha(l: LinhaFornecedor) {
+    return this.fb.group({
+      fornecedorId: this.fb.control<number | null>(l.fornecedorId, [Validators.required]),
+      precoEmbalagem: this.fb.control<number | null>(l.precoEmbalagem, [Validators.min(0.01), Validators.max(PRECO_MAXIMO), centavos]),
+      unidadesPorEmbalagem: this.fb.control<number | null>(l.unidadesPorEmbalagem, [
+        Validators.required, Validators.min(1), Validators.max(99_999), inteiro,
+      ]),
+    });
+  }
+
+  protected adicionarFornecedor(): void {
+    this.form.controls.fornecedores.push(this.novaLinha({ fornecedorId: null, precoEmbalagem: null, unidadesPorEmbalagem: 1 }));
+  }
+
+  protected removerFornecedor(indice: number): void {
+    this.form.controls.fornecedores.removeAt(indice);
+  }
+
+  /** Erro a mostrar numa linha de fornecedor. */
+  protected msgLinha(indice: number): string | null {
+    const { fornecedorId, precoEmbalagem, unidadesPorEmbalagem } = this.form.controls.fornecedores.at(indice).controls;
+    const visivel = (c: AbstractControl) => c.invalid && (c.touched || c.dirty);
+    if (visivel(fornecedorId)) return 'Escolha o fornecedor.';
+    if (visivel(precoEmbalagem)) return 'Preço maior que zero, com no máximo 2 casas decimais.';
+    if (visivel(unidadesPorEmbalagem)) return 'Unidades: número inteiro a partir de 1.';
+    return null;
+  }
+
+  /** Quando o preço gravado desse fornecedor foi atualizado. */
+  protected precoDe(indice: number): string | null {
+    const id = this.valores().fornecedores?.[indice]?.fornecedorId;
+    return this.produto()?.fornecedores.find((f) => f.fornecedorId === id)?.precoAtualizadoEm ?? null;
+  }
+
   private carregar(id: number): void {
     this.carregando.set(true);
     this.service.buscar(id).subscribe({
@@ -145,12 +211,13 @@ export class ProdutoForm {
           descricao: p.descricao ?? '',
           unidade: p.unidade,
           categoriaId: p.categoria.id,
-          fornecedorId: p.fornecedor?.id ?? null,
           precoCusto: p.precoCusto,
           precoVenda: p.precoVenda,
           estoqueMinimo: p.estoqueMinimo,
           estoqueIdeal: p.estoqueIdeal,
         });
+        this.form.controls.fornecedores.clear();
+        p.fornecedores.forEach((f) => this.form.controls.fornecedores.push(this.novaLinha(f)));
         this.carregando.set(false);
       },
       error: (e) => {
@@ -160,7 +227,7 @@ export class ProdutoForm {
     });
   }
 
-  protected msg(campo: keyof typeof this.form.controls): string | null {
+  protected msg(campo: Exclude<keyof typeof this.form.controls, 'fornecedores'>): string | null {
     const servidor = this.errosCampos()[campo];
     const c = this.form.controls[campo];
     if (servidor && !c.dirty) return servidor;
@@ -196,7 +263,11 @@ export class ProdutoForm {
       estoqueMinimo: Number(v.estoqueMinimo),
       estoqueIdeal: v.estoqueIdeal === null || (v.estoqueIdeal as unknown) === '' ? null : Number(v.estoqueIdeal),
       categoriaId: Number(v.categoriaId),
-      fornecedorId: v.fornecedorId ? Number(v.fornecedorId) : null,
+      fornecedores: v.fornecedores.map((l) => ({
+        fornecedorId: Number(l.fornecedorId),
+        precoEmbalagem: l.precoEmbalagem === null || (l.precoEmbalagem as unknown) === '' ? null : Number(l.precoEmbalagem),
+        unidadesPorEmbalagem: Number(l.unidadesPorEmbalagem),
+      })),
       ...(p ? {} : { estoqueInicial: v.estoqueInicial ? Number(v.estoqueInicial) : null }),
     };
     const req = p ? this.service.atualizar(p.id, dados) : this.service.criar(dados);
