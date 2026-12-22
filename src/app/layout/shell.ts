@@ -41,6 +41,8 @@ export class Shell {
 
   /** Produtos ativos com saldo zero (indicador vermelho do menu). */
   protected readonly semEstoque = this.alerta.semEstoque;
+  /** Alertas em aberto e ligados (indicador do item Alertas). */
+  protected readonly alertasAbertos = this.alerta.alertasAbertos;
   protected readonly textoAlerta = computed(() => {
     const n = this.aRepor();
     return n === 1 ? '1 produto precisa de reposição' : `${n} produtos precisam de reposição`;

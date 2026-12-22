@@ -18,6 +18,7 @@ import {
 } from '../../core/alertas/alertas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
+import { AlertaReposicaoService } from '../../core/produtos/alerta-reposicao.service';
 
 const TAMANHO_PAGINA = 20;
 const ESPERA_BUSCA_MS = 300;
@@ -38,6 +39,7 @@ type Ordenacao = keyof typeof ORDENACOES;
 })
 export class AlertasLista {
   private readonly service = inject(AlertasService);
+  private readonly indicadores = inject(AlertaReposicaoService);
 
   protected readonly importancias = IMPORTANCIAS;
   protected readonly periodicidades = PERIODICIDADES;
@@ -163,7 +165,11 @@ export class AlertasLista {
   private configurar(a: Alerta, ativo: boolean, periodicidade: PeriodicidadeAlerta, desfazer: () => void): void {
     this.iniciar(a);
     this.service.configurar(a.id, { ativo, periodicidade }).subscribe({
-      next: (novo) => this.concluir(novo),
+      next: (novo) => {
+        this.concluir(novo);
+        // Ligar ou desligar muda a quantidade mostrada no menu.
+        if (novo.ativo !== a.ativo) this.indicadores.atualizar(true);
+      },
       error: (e) => {
         desfazer();
         this.falhar(a, e, 'Não foi possível salvar a configuração.');
