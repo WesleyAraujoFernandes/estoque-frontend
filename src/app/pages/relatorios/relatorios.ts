@@ -346,7 +346,7 @@ export class Relatorios {
         if (!r) return;
         baixarCsv(
           `mais-vendidos_${this.sufixo()}`,
-          ['Posição', 'SKU', 'Produto', 'Tipo', 'Unidade', 'Quantidade', 'Faturamento (R$)', 'Custo estimado (R$)', 'Margem (R$)', 'Margem (%)'],
+          ['Posição', 'SKU', 'Produto', 'Tipo', 'Unidade', 'Quantidade', 'Faturamento (R$)', 'Custo (R$)', 'Margem (R$)', 'Margem (%)'],
           r.produtos.map((p, i) => [
             i + 1, p.sku, p.nome, p.categoria, ROTULO_UNIDADE[p.unidade], p.quantidade,
             p.faturamento, p.custoEstimado, p.margem, p.margemPercentual,
