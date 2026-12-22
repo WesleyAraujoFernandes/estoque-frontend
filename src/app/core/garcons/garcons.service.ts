@@ -67,6 +67,35 @@ export interface Desconto extends DescontoDados {
   canceladoPor: string | null;
 }
 
+export interface ComissaoComanda {
+  comandaId: number;
+  numero: number;
+  /** AAAA-MM-DD: dia do turno em que a comanda foi aberta. */
+  data: string;
+  turno: Turno;
+  subtotal: number;
+  percentual: number;
+  /** Zero se o cliente não pagou a taxa de serviço. */
+  valor: number;
+  taxaServicoPaga: boolean;
+  /** O que receberia se a taxa tivesse sido paga. */
+  naoRecebida: number;
+}
+
+/** Acerto do mês: salário fixo + comissões − descontos. */
+export interface ExtratoGarcom {
+  /** AAAA-MM */
+  mes: string;
+  salarioFixo: number;
+  totalComissoes: number;
+  totalDescontos: number;
+  /** Negativo se os descontos passam do que há a receber. */
+  totalReceber: number;
+  totalNaoRecebido: number;
+  comissoes: ComissaoComanda[];
+  descontos: Desconto[];
+}
+
 /** /api/garcons (só ADMIN e GERENTE). */
 @Injectable({ providedIn: 'root' })
 export class GarconsService {
@@ -93,6 +122,11 @@ export class GarconsService {
 
   alterarStatus(id: number, ativo: boolean): Observable<Garcom> {
     return this.http.patch<Garcom>(`${this.url}/${id}/${ativo ? 'ativar' : 'inativar'}`, null);
+  }
+
+  /** mes: AAAA-MM */
+  extrato(garcomId: number, mes: string): Observable<ExtratoGarcom> {
+    return this.http.get<ExtratoGarcom>(`${this.url}/${garcomId}/extrato`, { params: { mes } });
   }
 
   /** Mais recentes primeiro, inclusive os cancelados. */

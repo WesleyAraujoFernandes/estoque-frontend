@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, formatDate } from '@angular/common';
-import { Component, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -22,6 +22,8 @@ export class GarcomDescontos {
   private readonly service = inject(GarconsService);
 
   readonly garcomId = input.required<number>();
+  /** Lançou ou cancelou um desconto. */
+  readonly alterado = output<void>();
 
   protected readonly motivos = MOTIVOS_DESCONTO;
   protected readonly rotuloMotivo = ROTULO_MOTIVO;
@@ -79,6 +81,7 @@ export class GarcomDescontos {
       next: () => {
         this.salvando.set(false);
         this.fechar();
+        this.alterado.emit();
         this.carregar(0);
       },
       error: (e) => {
@@ -100,6 +103,7 @@ export class GarcomDescontos {
       next: (novo) => {
         this.salvando.set(false);
         this.confirmando.set(null);
+        this.alterado.emit();
         this.pagina.update((p) => p && { ...p, content: p.content.map((x) => (x.id === novo.id ? novo : x)) });
       },
       error: (e) => {

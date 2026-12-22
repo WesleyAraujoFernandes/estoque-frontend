@@ -21,6 +21,7 @@
       <p class="mt-1 text-sm text-slate-600">
         @if (c.mesa) { <span class="font-medium">Mesa {{ c.mesa }}</span> · }
         @if (c.cliente) { {{ c.cliente }} · }
+        @if (c.garcom) { Garçom: {{ c.garcom.nome }} · }
         @if (c.tipo === 'BALCAO') {
           venda no balcão {{ c.encerradaEm | date: 'dd/MM HH:mm' }}{{ c.encerradaPor ? ' por ' + c.encerradaPor : '' }}
         } @else {
@@ -37,7 +38,7 @@
     </div>
     @if (c.status === 'ABERTA' && !editando()) {
       <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-        Editar número, mesa ou cliente
+        Editar número, mesa, cliente ou garçom
       </button>
     }
   </div>
@@ -60,6 +61,17 @@
         <div>
           <label for="idCliente" class="block text-sm font-medium text-slate-700">Cliente</label>
           <input id="idCliente" formControlName="cliente" maxlength="100" class="campo mt-1" />
+        </div>
+        <div class="sm:col-span-3">
+          <label for="idGarcom" class="block text-sm font-medium text-slate-700">Garçom</label>
+          <select id="idGarcom" formControlName="garcomId" class="campo mt-1"
+            [class.campo-erro]="formIdentificacao.controls.garcomId.invalid && formIdentificacao.controls.garcomId.touched">
+            <option [ngValue]="null" disabled>Escolha</option>
+            @for (g of garcons(); track g.id) { <option [ngValue]="g.id">{{ g.nome }}</option> }
+          </select>
+          @if (formIdentificacao.controls.garcomId.invalid && formIdentificacao.controls.garcomId.touched) {
+            <p class="mt-1 text-xs text-red-600">Escolha o garçom que atende a mesa.</p>
+          }
         </div>
         <div class="sm:col-span-3">
           <label for="idObs" class="block text-sm font-medium text-slate-700">Observação</label>

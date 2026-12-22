@@ -4,7 +4,7 @@ import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild 
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ComandaResumo, ComandasService } from '../../core/comandas/comandas.service';
+import { ComandaResumo, ComandasService, GarcomRef } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { ComandasHistorico } from './comandas-historico';
 
@@ -33,7 +33,7 @@ export class ComandasPainel {
   /** Mensagem vinda da comanda depois de fechar ou cancelar (history.state). */
   protected readonly aviso = signal<string | null>(history.state?.mensagem ?? null);
 
-  /** Número, mesa ou cliente: filtra o painel; Enter abre a comanda pelo número. */
+  /** Número, mesa, cliente ou garçom: filtra o painel; Enter abre a comanda pelo número. */
   protected readonly busca = signal('');
   protected readonly buscaEhNumero = computed(() => /^\d{1,5}$/.test(this.busca().trim()));
   protected readonly agora = signal(Date.now());
@@ -45,7 +45,8 @@ export class ComandasPainel {
       (c) =>
         String(c.numero).startsWith(termo) ||
         normalizar(c.mesa ?? '').includes(termo) ||
-        normalizar(c.cliente ?? '').includes(termo),
+        normalizar(c.cliente ?? '').includes(termo) ||
+        normalizar(c.garcom ?? '').includes(termo),
     );
   });
 
@@ -54,11 +55,14 @@ export class ComandasPainel {
   // Abrir comanda
   protected readonly abrindo = signal(false);
   protected readonly salvando = signal(false);
+  /** Null enquanto carrega. */
+  protected readonly garcons = signal<GarcomRef[] | null>(null);
   protected readonly erroAbrir = signal<string | null>(null);
   protected readonly formAbrir = this.fb.group({
     numero: this.fb.control<number | null>(null, [Validators.required, Validators.min(1), Validators.max(99999)]),
     mesa: ['', [Validators.maxLength(20)]],
     cliente: ['', [Validators.maxLength(100)]],
+    garcomId: this.fb.control<number | null>(null, [Validators.required]),
   });
 
   constructor() {
@@ -110,9 +114,20 @@ export class ComandasPainel {
 
   protected mostrarAbrir(numero: number | null = null): void {
     this.erroAbrir.set(null);
-    this.formAbrir.reset({ numero: numero ?? this.sugerirNumero(), mesa: '', cliente: '' });
+    this.formAbrir.reset({ numero: numero ?? this.sugerirNumero(), mesa: '', cliente: '', garcomId: null });
+    this.carregarGarcons();
     this.abrindo.set(true);
     setTimeout(() => this.campoMesa()?.nativeElement.focus());
+  }
+
+  private carregarGarcons(): void {
+    this.service.garcons().subscribe({
+      next: (lista) => {
+        this.garcons.set(lista);
+        if (lista.length === 1) this.formAbrir.controls.garcomId.setValue(lista[0].id);
+      },
+      error: (e) => this.erroAbrir.set(mensagemDeErro(e, 'Não foi possível carregar os garçons.')),
+    });
   }
 
   protected cancelarAbrir(): void {
@@ -130,7 +145,13 @@ export class ComandasPainel {
     this.salvando.set(true);
     this.erroAbrir.set(null);
     this.service
-      .abrir({ numero, mesa: v.mesa.trim() || null, cliente: v.cliente.trim() || null, observacao: null })
+      .abrir({
+        numero,
+        mesa: v.mesa.trim() || null,
+        cliente: v.cliente.trim() || null,
+        observacao: null,
+        garcomId: v.garcomId!,
+      })
       .subscribe({
         next: (c) => this.router.navigate(['/comandas', c.id]),
         error: (e) => {

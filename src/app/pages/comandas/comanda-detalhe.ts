@@ -9,6 +9,7 @@ import {
   ComandaItem,
   FechamentoComanda,
   ComandasService,
+  GarcomRef,
   ROTULO_FORMA,
   ROTULO_STATUS,
   rotuloComanda,
@@ -59,7 +60,10 @@ export class ComandaDetalhe {
     mesa: ['', [Validators.maxLength(20)]],
     cliente: ['', [Validators.maxLength(100)]],
     observacao: ['', [Validators.maxLength(500)]],
+    garcomId: this.fb.control<number | null>(null, [Validators.required]),
   });
+  /** Ativos, mais o da comanda (que pode ter sido inativado durante o atendimento). */
+  protected readonly garcons = signal<GarcomRef[]>([]);
 
   // ---------- Lançar item ----------
   protected readonly produto = signal<Produto | null>(null);
@@ -134,6 +138,13 @@ export class ComandaDetalhe {
       mesa: c.mesa ?? '',
       cliente: c.cliente ?? '',
       observacao: c.observacao ?? '',
+      garcomId: c.garcom?.id ?? null,
+    });
+    const atual = c.garcom;
+    this.garcons.set(atual ? [atual] : []);
+    this.service.garcons().subscribe({
+      next: (lista) => this.garcons.set(!atual || lista.some((g) => g.id === atual.id) ? lista : [atual, ...lista]),
+      error: (e) => this.erroIdentificacao.set(mensagemDeErro(e, 'Não foi possível carregar os garçons.')),
     });
     this.editando.set(true);
   }
@@ -154,6 +165,7 @@ export class ComandaDetalhe {
         mesa: v.mesa.trim() || null,
         cliente: v.cliente.trim() || null,
         observacao: v.observacao.trim() || null,
+        garcomId: v.garcomId!,
       })
       .subscribe({
         next: (atualizada) => {
