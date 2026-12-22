@@ -19,6 +19,26 @@ export const ROTULO_UNIDADE: Record<UnidadeMedida, string> = {
   PCT: 'Pacote',
 };
 
+/** Quanto um fornecedor cobra pelo produto. */
+export interface FornecedorPreco {
+  fornecedorId: number;
+  nome: string;
+  ativo: boolean;
+  /** Preço da embalagem inteira; null se ainda não se sabe. */
+  precoEmbalagem: number | null;
+  /** 1 avulso, 12 num pack, 24 num engradado... */
+  unidadesPorEmbalagem: number;
+  /** Preço de uma unidade, usado na comparação. */
+  precoUnitario: number | null;
+  precoAtualizadoEm: string | null;
+}
+
+/** Fornecedor mais barato por unidade, entre os ativos com preço (a lista já vem ordenada). */
+export function maisBarato(p: Produto): FornecedorPreco | null {
+  const f = p.fornecedores[0];
+  return f && f.ativo && f.precoUnitario !== null ? f : null;
+}
+
 export interface Produto {
   id: number;
   sku: string;
@@ -38,7 +58,8 @@ export interface Produto {
   ativo: boolean;
   /** Tipo de produto (no backend: categoria). */
   categoria: Ref;
-  fornecedor: Ref | null;
+  /** O mais barato por unidade primeiro; sem preço e inativos no fim. */
+  fornecedores: FornecedorPreco[];
   versao: number;
   criadoEm: string;
   atualizadoEm: string;
@@ -54,7 +75,7 @@ export interface ProdutoDados {
   estoqueMinimo: number;
   estoqueIdeal: number | null;
   categoriaId: number;
-  fornecedorId: number | null;
+  fornecedores: { fornecedorId: number; precoEmbalagem: number | null; unidadesPorEmbalagem: number }[];
   /** Só na criação: gera uma entrada de estoque automática. Ignorado na edição. */
   estoqueInicial?: number | null;
 }

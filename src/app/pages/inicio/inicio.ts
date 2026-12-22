@@ -8,7 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Comanda, ComandaResumo, ComandasService, FechamentoComanda } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { DashboardResumo } from '../../core/models/dashboard.models';
-import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
+import { Produto, ProdutosService, maisBarato } from '../../core/produtos/produtos.service';
 import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from '../comandas/fechamento-comanda';
 
 /** De quanto em quanto tempo a lista de comandas abertas se atualiza sozinha. */
@@ -41,6 +41,7 @@ export class Inicio {
 
   // ---------- Reposição ----------
   protected readonly LIMITE_REPOSICAO = 6;
+  protected readonly maisBarato = maisBarato;
   /** Ativos no mínimo ou abaixo, mais críticos primeiro (vazio esconde a seção). */
   protected readonly reposicao = signal<Produto[]>([]);
 

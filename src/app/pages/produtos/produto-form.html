@@ -57,19 +57,6 @@
           </select>
           @if (msg('unidade'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
         </div>
-
-        <div>
-          <label for="fornecedorId" class="block text-sm font-medium text-slate-700">
-            Fornecedor <span class="font-normal text-slate-400">(opcional)</span>
-          </label>
-          <select id="fornecedorId" formControlName="fornecedorId" class="campo mt-1" [class.campo-erro]="msg('fornecedorId')">
-            <option [ngValue]="null">Nenhum</option>
-            @for (f of opcoesFornecedor(); track f.id) {
-              <option [ngValue]="f.id">{{ f.nome }}{{ f.ativo ? '' : ' (inativo)' }}</option>
-            }
-          </select>
-          @if (msg('fornecedorId'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
-        </div>
       </div>
 
       <!-- Preços -->
@@ -98,6 +85,63 @@
             <p class="pb-2 text-sm text-slate-600">Margem: <strong>0%</strong></p>
           }
         </div>
+      </div>
+
+      <!-- Fornecedores -->
+      <div class="border-t border-slate-100 p-6" formArrayName="fornecedores">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Fornecedores <span class="font-normal text-slate-400">(opcional)</span></h2>
+            <p class="mt-1 text-xs text-slate-500">
+              Informe o preço da embalagem e quantas unidades vêm nela (pack com 12, engradado com 24, avulso 1). A comparação é pelo preço de uma unidade.
+            </p>
+          </div>
+          <button type="button" (click)="adicionarFornecedor()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            + Adicionar fornecedor
+          </button>
+        </div>
+
+        <ul class="mt-4 space-y-3">
+          @for (linha of form.controls.fornecedores.controls; track linha; let i = $index) {
+            @let unitario = precosUnitarios()[i];
+            @let barato = unitario !== null && unitario === menorPreco();
+            <li [formGroupName]="i" class="rounded-lg border p-3" [class]="barato ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'">
+              <div class="grid gap-3 sm:grid-cols-[1fr_9rem_8rem_auto] sm:items-end">
+                <div>
+                  <label [for]="'fornecedor-' + i" class="block text-xs font-medium text-slate-700">Fornecedor</label>
+                  <select [id]="'fornecedor-' + i" formControlName="fornecedorId" class="campo mt-1">
+                    <option [ngValue]="null" disabled>Selecione...</option>
+                    @for (f of opcoesFornecedor(); track f.id) {
+                      <option [ngValue]="f.id">{{ f.nome }}{{ f.ativo ? '' : ' (inativo)' }}</option>
+                    }
+                  </select>
+                </div>
+                <div>
+                  <label [for]="'preco-' + i" class="block text-xs font-medium text-slate-700">Preço embalagem (R$)</label>
+                  <input [id]="'preco-' + i" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="precoEmbalagem" class="campo mt-1" />
+                </div>
+                <div>
+                  <label [for]="'unidades-' + i" class="block text-xs font-medium text-slate-700">Unid. na embalagem</label>
+                  <input [id]="'unidades-' + i" type="number" inputmode="numeric" min="1" step="1" formControlName="unidadesPorEmbalagem" class="campo mt-1" />
+                </div>
+                <button type="button" (click)="removerFornecedor(i)" [attr.aria-label]="'Remover fornecedor ' + (i + 1)" class="justify-self-start py-2 text-sm font-medium text-slate-500 hover:text-red-700">Remover</button>
+              </div>
+              <p class="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
+                @if (unitario !== null) {
+                  <span><strong class="text-slate-900">{{ unitario | currency: 'BRL' : 'symbol' : '1.2-4' }}</strong> por unidade</span>
+                } @else {
+                  <span class="text-xs text-slate-500">Sem preço: fica fora da comparação.</span>
+                }
+                @if (barato) { <span class="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">Mais barato</span> }
+                @if (precoDe(i); as d) { <span class="text-xs text-slate-400">preço salvo em {{ d | date: 'dd/MM/yyyy' }}</span> }
+              </p>
+              @if (msgLinha(i); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+            </li>
+          }
+        </ul>
+        @if (form.controls.fornecedores.hasError('repetido')) {
+          <p class="mt-2 text-xs text-red-600" role="alert">O mesmo fornecedor aparece mais de uma vez.</p>
+        }
       </div>
 
       <!-- Estoque -->
