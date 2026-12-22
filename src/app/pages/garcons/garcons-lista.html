@@ -1,0 +1,107 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-sm text-slate-500">Cadastros</p>
+    <h1 class="text-2xl font-semibold text-slate-900">Garçons</h1>
+    <p class="mt-1 text-sm text-slate-500">Turnos, dias de trabalho, comissão e salário de quem atende as mesas.</p>
+  </div>
+  <a
+    routerLink="novo"
+    class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+  >
+    <span class="text-lg leading-none">+</span> Novo garçom
+  </a>
+</div>
+
+@if (aviso(); as msg) {
+  <div class="mt-6 flex items-start justify-between gap-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+    <span>{{ msg }}</span>
+    <button type="button" class="text-emerald-700 hover:text-emerald-900" (click)="aviso.set(null)" aria-label="Fechar">✕</button>
+  </div>
+}
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ msg }}</div>
+}
+
+<!-- Filtros -->
+<div class="mt-6 flex flex-wrap gap-3">
+  <div class="w-full sm:w-80">
+    <input type="search" placeholder="Buscar por nome" aria-label="Buscar por nome" [value]="busca()" (input)="busca.set(valor($event))" class="campo" />
+  </div>
+  <div class="inline-flex rounded-md border border-slate-300 bg-white p-0.5 text-sm shadow-sm" role="group" aria-label="Filtrar por status">
+    @for (op of [{ v: 'todos', r: 'Todos' }, { v: 'ativos', r: 'Ativos' }, { v: 'inativos', r: 'Inativos' }]; track op.v) {
+      <button
+        type="button"
+        (click)="filtroStatus.set($any(op.v))"
+        class="rounded px-3 py-1.5 font-medium"
+        [class]="filtroStatus() === op.v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'"
+      >
+        {{ op.r }}
+      </button>
+    }
+  </div>
+</div>
+
+<!-- Tabela -->
+<div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Garçom</th>
+          <th class="hidden px-4 py-3 md:table-cell">Dias</th>
+          <th class="px-4 py-3">Comissão</th>
+          <th class="hidden px-4 py-3 sm:table-cell">Salário fixo</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @if (carregando()) {
+          @for (i of [1, 2, 3]; track i) {
+            <tr>
+              <td colspan="6" class="px-4 py-4"><div class="h-5 animate-pulse rounded bg-slate-100"></div></td>
+            </tr>
+          }
+        } @else {
+          @for (g of filtrados(); track g.id) {
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                <p class="font-medium text-slate-900">{{ g.nome }}</p>
+                <p class="text-slate-500">{{ rotuloTurno[g.turnoPreferencial] }}</p>
+              </td>
+              <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ dias(g) }}</td>
+              <td class="px-4 py-3 text-slate-600">
+                {{ g.comissaoPadrao | number: '1.0-2' }}%
+                @if (temComissaoPropria(g)) { <span class="block text-xs text-slate-400">varia por turno ou dia</span> }
+              </td>
+              <td class="hidden px-4 py-3 whitespace-nowrap text-slate-600 sm:table-cell">
+                {{ g.salarioFixo ? (g.salarioFixo | currency: 'BRL') : '—' }}
+              </td>
+              <td class="px-4 py-3">
+                @if (g.ativo) {
+                  <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Ativo</span>
+                } @else {
+                  <span class="inline-flex items-center gap-1.5 text-slate-500"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Inativo</span>
+                }
+              </td>
+              <td class="px-4 py-3 text-right">
+                <a [routerLink]="[g.id]" class="font-medium text-emerald-700 hover:text-emerald-900" [attr.aria-label]="'Abrir ' + g.nome">Abrir</a>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-10 text-center text-slate-500">
+                {{ garcons().length ? 'Nenhum garçom encontrado com esses filtros.' : 'Nenhum garçom cadastrado.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (garcons().length) {
+    <p class="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+      {{ filtrados().length }} de {{ garcons().length }} garçons · {{ totalAtivos() }} ativos
+    </p>
+  }
+</div>

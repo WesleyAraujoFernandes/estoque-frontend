@@ -159,6 +159,27 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'cadastros/garcons',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        children: [
+          {
+            path: '',
+            title: 'Garçons · StockOnYou',
+            loadComponent: () => import('./pages/garcons/garcons-lista').then((m) => m.GarconsLista),
+          },
+          {
+            path: 'novo',
+            title: 'Novo garçom · StockOnYou',
+            loadComponent: () => import('./pages/garcons/garcom-form').then((m) => m.GarcomForm),
+          },
+          {
+            path: ':id',
+            title: 'Editar garçom · StockOnYou',
+            loadComponent: () => import('./pages/garcons/garcom-form').then((m) => m.GarcomForm),
+          },
+        ],
+      },
+      {
         path: 'cadastros/fornecedores',
         canActivate: [perfilGuard('ADMIN', 'GERENTE')],
         children: [
