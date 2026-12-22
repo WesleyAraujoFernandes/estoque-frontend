@@ -9,6 +9,8 @@ export interface ItemMenu {
   perfis?: Perfil[];
   /** Mostra ao lado do item o indicador discreto de produtos a repor. */
   alertaReposicao?: boolean;
+  /** Mostra ao lado do item a quantidade de alertas em aberto. */
+  contadorAlertas?: boolean;
 }
 
 export interface SecaoMenu {
@@ -71,7 +73,13 @@ export const MENU: SecaoMenu[] = [
     titulo: 'Estoque',
     itens: [
       { rotulo: 'Movimentações', rota: '/estoque/movimentacoes', icone: ICONE.movimentacoes },
-      { rotulo: 'Alertas', rota: '/estoque/alertas', icone: ICONE.alertas, perfis: ['ADMIN', 'GERENTE'] },
+      {
+        rotulo: 'Alertas',
+        rota: '/estoque/alertas',
+        icone: ICONE.alertas,
+        perfis: ['ADMIN', 'GERENTE'],
+        contadorAlertas: true,
+      },
     ],
   },
   {

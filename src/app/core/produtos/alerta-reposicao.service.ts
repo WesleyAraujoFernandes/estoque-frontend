@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { AlertasService } from '../alertas/alertas.service';
 import { AvisoPendente, AvisosEstoqueService } from '../avisos/avisos-estoque.service';
 import { DashboardResumo } from '../models/dashboard.models';
 
@@ -13,7 +14,7 @@ const INTERVALO_MINIMO_MS = 15_000;
 
 /**
  * Quantos produtos ativos estão no estoque mínimo ou abaixo e quantos estão sem estoque,
- * para os indicadores discretos do menu.
+ * para os indicadores discretos do menu. Para ADMIN e GERENTE, também quantos alertas estão em aberto.
  * Atualiza a cada minuto e quando o usuário troca de tela (no máximo a cada 15 s).
  * Falhas são ignoradas: o indicador só some até a próxima consulta dar certo.
  */
@@ -21,6 +22,7 @@ const INTERVALO_MINIMO_MS = 15_000;
 export class AlertaReposicaoService {
   private readonly http = inject(HttpClient);
   private readonly avisos = inject(AvisosEstoqueService);
+  private readonly alertas = inject(AlertasService);
 
   private readonly _quantidade = signal(0);
   /** No estoque mínimo ou abaixo (inclui os sem estoque). */
@@ -28,6 +30,10 @@ export class AlertaReposicaoService {
   private readonly _semEstoque = signal(0);
   /** Com saldo zero. */
   readonly semEstoque = this._semEstoque.asReadonly();
+
+  private readonly _alertasAbertos = signal(0);
+  /** Alertas em aberto e ligados, descartados ou não (só ADMIN/GERENTE). */
+  readonly alertasAbertos = this._alertasAbertos.asReadonly();
 
   private readonly _avisoPendente = signal<AvisoPendente | null>(null);
   /** Aviso de estoque baixo enviado ao usuário e ainda não confirmado (só ADMIN/GERENTE). */
@@ -53,6 +59,7 @@ export class AlertaReposicaoService {
     this.timer = undefined;
     this._quantidade.set(0);
     this._semEstoque.set(0);
+    this._alertasAbertos.set(0);
     this._avisoPendente.set(null);
   }
 
@@ -70,6 +77,10 @@ export class AlertaReposicaoService {
       error: () => {},
     });
     if (this.recebeAvisos) {
+      this.alertas.listar({ situacao: 'ABERTO', ativo: true, size: 1 }).subscribe({
+        next: (p) => this._alertasAbertos.set(p.totalElements),
+        error: () => {},
+      });
       this.avisos.pendente().subscribe({
         next: (a) => this._avisoPendente.set(a.produtos.length ? a : null),
         error: () => {},
