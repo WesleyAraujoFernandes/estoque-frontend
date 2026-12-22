@@ -31,6 +31,24 @@ export interface Movimentacao {
   dataMovimentacao: string;
 }
 
+/** Movimentações do mesmo dia, produto e tipo somadas numa linha. */
+export interface MovimentacaoAgrupada {
+  /** AAAA-MM-DD */
+  data: string;
+  produtoId: number;
+  produtoSku: string;
+  produtoNome: string;
+  tipo: TipoMovimentacao;
+  /** Quantas movimentações foram somadas. */
+  movimentacoes: number;
+  /** Mudança total no saldo (nos ajustes, a líquida). */
+  variacao: number;
+  primeira: string;
+  ultima: string;
+  /** Só quando o grupo tem uma movimentação; nos demais, saldo e documento variam. */
+  unica: Movimentacao | null;
+}
+
 export interface NovaMovimentacao {
   produtoId: number;
   tipo: TipoMovimentacao;
@@ -61,15 +79,23 @@ export class MovimentacoesService {
 
   /** Mais recentes primeiro. */
   listar(f: FiltroMovimentacoes): Observable<Pagina<Movimentacao>> {
-    let params = new HttpParams()
-      .set('page', f.page ?? 0)
-      .set('size', f.size ?? 20)
-      .set('sort', 'dataMovimentacao,desc');
+    return this.http.get<Pagina<Movimentacao>>(this.url, {
+      params: this.parametros(f).set('sort', 'dataMovimentacao,desc'),
+    });
+  }
+
+  /** Somadas por dia, produto e tipo; dias mais recentes primeiro. */
+  listarAgrupadas(f: FiltroMovimentacoes): Observable<Pagina<MovimentacaoAgrupada>> {
+    return this.http.get<Pagina<MovimentacaoAgrupada>>(`${this.url}/agrupadas`, { params: this.parametros(f) });
+  }
+
+  private parametros(f: FiltroMovimentacoes): HttpParams {
+    let params = new HttpParams().set('page', f.page ?? 0).set('size', f.size ?? 20);
     if (f.produtoId) params = params.set('produtoId', f.produtoId);
     if (f.tipo) params = params.set('tipo', f.tipo);
     if (f.dataInicio) params = params.set('dataInicio', f.dataInicio);
     if (f.dataFim) params = params.set('dataFim', f.dataFim);
-    return this.http.get<Pagina<Movimentacao>>(this.url, { params });
+    return params;
   }
 
   registrar(dados: NovaMovimentacao): Observable<Movimentacao> {

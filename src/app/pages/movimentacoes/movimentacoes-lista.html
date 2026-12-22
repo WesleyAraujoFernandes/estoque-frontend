@@ -2,7 +2,7 @@
   <div>
     <p class="text-sm text-slate-500">Estoque</p>
     <h1 class="text-2xl font-semibold text-slate-900">Movimentações</h1>
-    <p class="mt-1 text-sm text-slate-500">Entradas, saídas e ajustes de inventário, dos mais recentes para os mais antigos.</p>
+    <p class="mt-1 text-sm text-slate-500">Entradas, saídas e ajustes somados por dia, produto e tipo, dos mais recentes para os mais antigos.</p>
   </div>
   <a
     routerLink="nova"
@@ -74,7 +74,7 @@
 
 <!-- Tabela -->
 <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-  <div class="overflow-x-auto" [class.opacity-60]="carregando() && movimentacoes().length > 0">
+  <div class="overflow-x-auto" [class.opacity-60]="carregando() && grupos().length > 0">
     <table class="min-w-full divide-y divide-slate-200 text-sm">
       <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
         <tr>
@@ -94,50 +94,76 @@
             </tr>
           }
         } @else {
-          @for (m of movimentacoes(); track m.id) {
-            @let v = variacao(m);
+          @for (g of grupos(); track chave(g)) {
+            @let aberto = abertos()[chave(g)];
             <tr class="align-top hover:bg-slate-50">
               <td class="px-4 py-3 whitespace-nowrap text-slate-600">
-                {{ m.dataMovimentacao | date: 'dd/MM/yyyy' }}
-                <span class="block text-xs text-slate-400">{{ m.dataMovimentacao | date: 'HH:mm' }}</span>
+                {{ g.data | date: 'dd/MM/yyyy' }}
+                <span class="block text-xs text-slate-400">
+                  {{ g.primeira | date: 'HH:mm' }}{{ g.movimentacoes > 1 ? ' – ' + (g.ultima | date: 'HH:mm') : '' }}
+                </span>
               </td>
               <td class="px-4 py-3">
-                <p class="font-medium text-slate-900">{{ m.produtoNome }}</p>
-                <p class="font-mono text-xs text-slate-500">{{ m.produtoSku }}</p>
+                <p class="font-medium text-slate-900">{{ g.produtoNome }}</p>
+                <p class="font-mono text-xs text-slate-500">{{ g.produtoSku }}</p>
               </td>
               <td class="px-4 py-3">
                 <span
                   class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium"
                   [class]="
-                    m.tipo === 'ENTRADA'
+                    g.tipo === 'ENTRADA'
                       ? 'bg-emerald-100 text-emerald-700'
-                      : m.tipo === 'SAIDA'
+                      : g.tipo === 'SAIDA'
                         ? 'bg-amber-100 text-amber-800'
                         : 'bg-sky-100 text-sky-700'
                   "
-                  >{{ rotuloTipo[m.tipo] }}</span
+                  >{{ rotuloTipo[g.tipo] }}</span
                 >
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
-                <span class="font-medium" [class]="v > 0 ? 'text-emerald-700' : v < 0 ? 'text-amber-800' : 'text-slate-500'">
-                  {{ v > 0 ? '+' : v < 0 ? '−' : '±' }}{{ (v < 0 ? -v : v) | number }}
-                </span>
-                @if (m.tipo === 'AJUSTE') {
-                  <span class="block text-xs text-slate-400">contado: {{ m.quantidade | number }}</span>
+                <ng-container [ngTemplateOutlet]="quantidade" [ngTemplateOutletContext]="{ $implicit: g.variacao, m: g.unica }" />
+                @if (g.movimentacoes > 1) {
+                  <button
+                    type="button"
+                    (click)="alternar(g)"
+                    [attr.aria-expanded]="!!aberto"
+                    [attr.aria-label]="(aberto ? 'Fechar' : 'Ver') + ' as ' + g.movimentacoes + ' movimentações de ' + g.produtoNome"
+                    class="block w-full text-right text-xs font-medium text-emerald-700 hover:text-emerald-900"
+                  >
+                    {{ g.movimentacoes | number }} movimentações {{ aberto ? '▴' : '▾' }}
+                  </button>
                 }
-                @if (m.custoUnitario !== null) {
-                  <span class="block text-xs text-slate-400">{{ m.custoUnitario | currency: 'BRL' }} / un.</span>
-                }
               </td>
-              <td class="hidden px-4 py-3 text-right whitespace-nowrap text-slate-600 sm:table-cell">
-                {{ m.saldoAnterior | number }} → <span class="font-medium text-slate-900">{{ m.saldoPosterior | number }}</span>
-              </td>
-              <td class="hidden max-w-xs px-4 py-3 text-slate-600 lg:table-cell">
-                @if (m.documento) { <p class="font-medium text-slate-700">{{ m.documento }}</p> }
-                @if (m.observacao) { <p class="line-clamp-2 text-slate-500" [title]="m.observacao">{{ m.observacao }}</p> }
-                @if (!m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
-              </td>
+              @if (g.unica; as m) {
+                <ng-container [ngTemplateOutlet]="saldoEDocumento" [ngTemplateOutletContext]="{ $implicit: m }" />
+              } @else {
+                <td class="hidden px-4 py-3 text-right text-slate-400 sm:table-cell">varia</td>
+                <td class="hidden px-4 py-3 text-slate-400 lg:table-cell">varia</td>
+              }
             </tr>
+            @if (aberto) {
+              @if (aberto.erro; as m) {
+                <tr class="bg-slate-50"><td colspan="6" class="px-4 py-3 text-red-700" role="alert">{{ m }}</td></tr>
+              } @else {
+                @for (m of aberto.itens; track m.id) {
+                  <tr class="bg-slate-50 align-top">
+                    <td class="py-3 pr-4 pl-8 text-xs text-slate-500">{{ m.dataMovimentacao | date: 'HH:mm' }}</td>
+                    <td colspan="2"></td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <ng-container [ngTemplateOutlet]="quantidade" [ngTemplateOutletContext]="{ $implicit: variacao(m), m }" />
+                    </td>
+                    <ng-container [ngTemplateOutlet]="saldoEDocumento" [ngTemplateOutletContext]="{ $implicit: m }" />
+                  </tr>
+                } @empty {
+                  <tr class="bg-slate-50"><td colspan="6" class="px-4 py-3 text-center text-xs text-slate-500">Carregando...</td></tr>
+                }
+                @if (aberto.itens && g.movimentacoes > maximoDetalhes) {
+                  <tr class="bg-slate-50">
+                    <td colspan="6" class="px-4 py-2 text-center text-xs text-slate-500">Mostrando as {{ maximoDetalhes }} mais recentes.</td>
+                  </tr>
+                }
+              }
+            }
           } @empty {
             <tr>
               <td colspan="6" class="px-4 py-10 text-center text-slate-500">
@@ -153,7 +179,7 @@
   @if (pagina(); as pg) {
     @if (pg.totalElements > 0) {
       <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-        <span>{{ pg.page * pg.size + 1 }}–{{ pg.page * pg.size + pg.content.length }} de {{ pg.totalElements }} movimentações</span>
+        <span>{{ pg.page * pg.size + 1 }}–{{ pg.page * pg.size + pg.content.length }} de {{ pg.totalElements }} {{ pg.totalElements === 1 ? 'linha' : 'linhas' }}</span>
         @if (pg.totalPages > 1) {
           <div class="flex items-center gap-2">
             <button
@@ -179,3 +205,27 @@
     }
   }
 </div>
+
+<!-- Quantidade com sinal; m traz contagem e custo quando é uma movimentação só -->
+<ng-template #quantidade let-v let-m="m">
+  <span class="font-medium" [class]="v > 0 ? 'text-emerald-700' : v < 0 ? 'text-amber-800' : 'text-slate-500'">
+    {{ v > 0 ? '+' : v < 0 ? '−' : '±' }}{{ (v < 0 ? -v : v) | number }}
+  </span>
+  @if (m?.tipo === 'AJUSTE') {
+    <span class="block text-xs text-slate-400">contado: {{ m.quantidade | number }}</span>
+  }
+  @if (m && m.custoUnitario !== null) {
+    <span class="block text-xs text-slate-400">{{ m.custoUnitario | currency: 'BRL' }} / un.</span>
+  }
+</ng-template>
+
+<ng-template #saldoEDocumento let-m>
+  <td class="hidden px-4 py-3 text-right whitespace-nowrap text-slate-600 sm:table-cell">
+    {{ m.saldoAnterior | number }} → <span class="font-medium text-slate-900">{{ m.saldoPosterior | number }}</span>
+  </td>
+  <td class="hidden max-w-xs px-4 py-3 text-slate-600 lg:table-cell">
+    @if (m.documento) { <p class="font-medium text-slate-700">{{ m.documento }}</p> }
+    @if (m.observacao) { <p class="line-clamp-2 text-slate-500" [title]="m.observacao">{{ m.observacao }}</p> }
+    @if (!m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
+  </td>
+</ng-template>
