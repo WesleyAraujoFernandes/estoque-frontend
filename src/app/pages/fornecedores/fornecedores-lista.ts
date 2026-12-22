@@ -35,6 +35,7 @@ export class FornecedoresLista {
       (f) =>
         (!termo ||
           normalizar(f.nome).includes(termo) ||
+          normalizar(f.nomeContato ?? '').includes(termo) ||
           normalizar(f.email ?? '').includes(termo) ||
           (digitos.length >= 3 && (f.cnpj ?? '').includes(digitos))) &&
         (status === 'todos' || (status === 'ativos' ? f.ativo : !f.ativo)),

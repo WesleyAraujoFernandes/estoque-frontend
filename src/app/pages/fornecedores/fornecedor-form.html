@@ -62,7 +62,15 @@
           @if (msg('telefone'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
         </div>
 
-        <div class="sm:col-span-2">
+        <div>
+          <label for="nomeContato" class="block text-sm font-medium text-slate-700">
+            Nome do contato <span class="font-normal text-slate-400">(opcional)</span>
+          </label>
+          <input id="nomeContato" formControlName="nomeContato" autocomplete="off" maxlength="100" class="campo mt-1" [class.campo-erro]="msg('nomeContato')" />
+          @if (msg('nomeContato'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        </div>
+
+        <div>
           <label for="email" class="block text-sm font-medium text-slate-700">
             E-mail <span class="font-normal text-slate-400">(opcional)</span>
           </label>

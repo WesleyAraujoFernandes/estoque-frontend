@@ -53,6 +53,7 @@ export class FornecedorForm {
     cnpj: ['', [validarCnpj]],
     email: ['', [Validators.email, Validators.maxLength(150)]],
     telefone: ['', [validarTelefone]],
+    nomeContato: ['', [Validators.maxLength(100)]],
   });
 
   constructor() {
@@ -72,6 +73,7 @@ export class FornecedorForm {
           cnpj: formatarCnpj(f.cnpj),
           email: f.email ?? '',
           telefone: formatarTelefone(f.telefone),
+          nomeContato: f.nomeContato ?? '',
         });
         this.carregando.set(false);
       },
@@ -89,7 +91,7 @@ export class FornecedorForm {
     if (formatado !== c.value) c.setValue(formatado);
   }
 
-  protected msg(campo: 'nome' | 'cnpj' | 'email' | 'telefone'): string | null {
+  protected msg(campo: 'nome' | 'cnpj' | 'email' | 'telefone' | 'nomeContato'): string | null {
     const servidor = this.errosCampos()[campo];
     const c = this.form.controls[campo];
     if (servidor && !c.dirty) return servidor;
@@ -120,6 +122,7 @@ export class FornecedorForm {
       cnpj: somenteDigitos(v.cnpj) || null,
       email: v.email.trim() || null,
       telefone: somenteDigitos(v.telefone) || null,
+      nomeContato: v.nomeContato.trim() || null,
     };
     const f = this.fornecedor();
     const req = f ? this.service.atualizar(f.id, dados) : this.service.criar(dados);

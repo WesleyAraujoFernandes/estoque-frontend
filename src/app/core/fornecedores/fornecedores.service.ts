@@ -13,6 +13,8 @@ export interface Fornecedor {
   email: string | null;
   /** Só dígitos, ou null. */
   telefone: string | null;
+  /** Pessoa com quem falar no fornecedor. */
+  nomeContato: string | null;
   ativo: boolean;
   criadoEm: string;
 }
@@ -22,6 +24,8 @@ export interface FornecedorDados {
   cnpj: string | null;
   email: string | null;
   telefone: string | null;
+  /** Pessoa com quem falar no fornecedor. */
+  nomeContato: string | null;
 }
 
 /**
