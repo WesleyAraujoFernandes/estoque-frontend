@@ -66,6 +66,12 @@ export interface Pagamento {
   valor: number;
 }
 
+/** Quem pode atender: só id e nome. */
+export interface GarcomRef {
+  id: number;
+  nome: string;
+}
+
 export interface Comanda {
   id: number;
   tipo: TipoComanda;
@@ -73,6 +79,8 @@ export interface Comanda {
   mesa: string | null;
   cliente: string | null;
   observacao: string | null;
+  /** Null em venda de balcão e em comandas antigas. */
+  garcom: GarcomRef | null;
   status: StatusComanda;
   /** Aberta: soma atual dos itens. Encerrada: valor gravado. */
   subtotal: number;
@@ -102,6 +110,8 @@ export interface ComandaResumo {
   numero: number;
   mesa: string | null;
   cliente: string | null;
+  /** Nome do garçom. */
+  garcom: string | null;
   status: StatusComanda;
   /** Só nas abertas. */
   quantidadeItens: number | null;
@@ -118,6 +128,7 @@ export interface IdentificacaoComanda {
   mesa: string | null;
   cliente: string | null;
   observacao: string | null;
+  garcomId: number;
 }
 
 export interface FechamentoComanda {
@@ -150,6 +161,11 @@ export interface FiltroEncerradas {
 export class ComandasService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/comandas`;
+
+  /** Garçons ativos, por nome. */
+  garcons(): Observable<GarcomRef[]> {
+    return this.http.get<GarcomRef[]>(`${this.url}/garcons`);
+  }
 
   abertas(): Observable<ComandaResumo[]> {
     return this.http.get<ComandaResumo[]>(`${this.url}/abertas`);

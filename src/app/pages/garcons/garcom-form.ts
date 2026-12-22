@@ -23,6 +23,7 @@ import {
 } from '../../core/garcons/garcons.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { GarcomDescontos } from './garcom-descontos';
+import { GarcomExtrato } from './garcom-extrato';
 
 const LISTA = '/cadastros/garcons';
 
@@ -37,7 +38,7 @@ function algumDia(c: AbstractControl): ValidationErrors | null {
 /** Novo garçom (/cadastros/garcons/novo) e edição, com os descontos (/cadastros/garcons/:id). */
 @Component({
   selector: 'app-garcom-form',
-  imports: [ReactiveFormsModule, RouterLink, GarcomDescontos],
+  imports: [ReactiveFormsModule, RouterLink, GarcomDescontos, GarcomExtrato],
   templateUrl: './garcom-form.html',
 })
 export class GarcomForm {

@@ -34,7 +34,7 @@
           @if (msg(form.controls.salarioFixo); as m) {
             <p class="mt-1 text-xs text-red-600">{{ m }}</p>
           } @else {
-            <p class="mt-1 text-xs text-slate-500">Vazio: recebe só comissão.</p>
+            <p class="mt-1 text-xs text-slate-500">Vazio: recebe só comissão. Mudanças valem a partir deste mês.</p>
           }
         </div>
       </div>
@@ -99,7 +99,8 @@
     </form>
 
     @if (garcom(); as g) {
-      <app-garcom-descontos [garcomId]="g.id" />
+      <app-garcom-extrato #extrato [garcomId]="g.id" />
+      <app-garcom-descontos [garcomId]="g.id" (alterado)="extrato.recarregar()" />
 
       <!-- Status -->
       <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
