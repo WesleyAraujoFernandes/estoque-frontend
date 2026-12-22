@@ -1,0 +1,178 @@
+<div>
+  <p class="text-sm text-slate-500">Estoque</p>
+  <h1 class="text-2xl font-semibold text-slate-900">Alertas</h1>
+  <p class="mt-1 text-sm text-slate-500">
+    Produtos perto do estoque mínimo, abaixo dele ou sem saldo. Os alertas ligados aparecem no login de
+    administradores e gerentes. Ligar, desligar e a frequência valem para todos; descartar vale só para você.
+  </p>
+</div>
+
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ msg }}</div>
+}
+
+<!-- Filtros -->
+<div class="mt-6 flex flex-wrap items-center gap-3">
+  <div class="w-full sm:w-64">
+    <input #campoBusca type="search" (input)="digitarBusca($event)" placeholder="Buscar por produto ou SKU" aria-label="Buscar por produto ou SKU" class="campo" />
+  </div>
+  <div>
+    <select (change)="escolherSituacao($event)" aria-label="Filtrar por situação" class="campo">
+      <option value="ABERTO" [selected]="situacao() === 'ABERTO'">Em aberto</option>
+      <option value="RESOLVIDO" [selected]="situacao() === 'RESOLVIDO'">Resolvidos</option>
+      <option value="" [selected]="!situacao()">Todas as situações</option>
+    </select>
+  </div>
+  <div>
+    <select (change)="escolherImportancia($event)" aria-label="Filtrar por importância" class="campo">
+      <option value="" [selected]="!importancia()">Todas as importâncias</option>
+      @for (i of importancias; track i) {
+        <option [value]="i" [selected]="importancia() === i">Importância {{ rotuloImportancia[i].toLowerCase() }}</option>
+      }
+    </select>
+  </div>
+  <div>
+    <select (change)="escolherAtivo($event)" aria-label="Filtrar por ligado ou desligado" class="campo">
+      <option value="" [selected]="ativo() === null">Ligados e desligados</option>
+      <option value="true" [selected]="ativo() === true">Só ligados</option>
+      <option value="false" [selected]="ativo() === false">Só desligados</option>
+    </select>
+  </div>
+  <div>
+    <select (change)="escolherOrdenacao($event)" aria-label="Ordenar" class="campo">
+      @for (o of ordenacoes; track o.valor) {
+        <option [value]="o.valor" [selected]="ordenacao() === o.valor">{{ o.rotulo }}</option>
+      }
+    </select>
+  </div>
+  @if (filtrando()) {
+    <button type="button" (click)="limparFiltros(campoBusca)" class="text-sm font-medium text-slate-500 hover:text-slate-800">Limpar filtros</button>
+  }
+</div>
+
+<!-- Tabela -->
+<div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="overflow-x-auto" [class.opacity-60]="carregando() && alertas().length > 0">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Alerta</th>
+          <th class="px-4 py-3">Importância</th>
+          <th class="hidden px-4 py-3 lg:table-cell">Desde</th>
+          <th class="px-4 py-3">Ligado</th>
+          <th class="px-4 py-3">Mostrar no login</th>
+          <th class="px-4 py-3"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @if (carregando() && !pagina()) {
+          @for (i of [1, 2, 3]; track i) {
+            <tr>
+              <td colspan="6" class="px-4 py-4"><div class="h-5 animate-pulse rounded bg-slate-100"></div></td>
+            </tr>
+          }
+        } @else {
+          @for (a of alertas(); track a.id) {
+            @let ocupado = salvando().has(a.id);
+            <tr class="align-top hover:bg-slate-50">
+              <td class="min-w-56 px-4 py-3">
+                <a [routerLink]="['/cadastros/produtos', a.produto.id]" class="font-medium text-slate-900 hover:underline">{{ a.nome }}</a>
+                <p class="font-mono text-xs text-slate-500">{{ a.produto.sku }}</p>
+                <p class="mt-0.5 text-slate-500">{{ a.descricao }}</p>
+              </td>
+              <td class="px-4 py-3">
+                @if (a.situacao === 'RESOLVIDO') {
+                  <span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">Resolvido</span>
+                } @else {
+                  <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium" [class]="cor[a.importancia]">{{ rotuloImportancia[a.importancia] }}</span>
+                }
+              </td>
+              <td class="hidden px-4 py-3 whitespace-nowrap text-slate-600 lg:table-cell">
+                {{ a.criadoEm | date: 'dd/MM/yyyy HH:mm' }}
+                @if (a.encerradoEm) {
+                  <span class="block text-xs text-slate-400">até {{ a.encerradoEm | date: 'dd/MM/yyyy HH:mm' }}</span>
+                }
+              </td>
+              <td class="px-4 py-3">
+                <label class="relative inline-flex cursor-pointer">
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    class="peer sr-only"
+                    [checked]="a.ativo"
+                    [disabled]="ocupado"
+                    (change)="alternarAtivo(a, $event)"
+                    [attr.aria-label]="'Alerta ligado: ' + a.produto.nome"
+                  />
+                  <span class="h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-300 peer-disabled:opacity-60"></span>
+                  <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                </label>
+              </td>
+              <td class="px-4 py-3">
+                <select
+                  (change)="escolherPeriodicidade(a, $event)"
+                  [disabled]="ocupado || !a.ativo"
+                  [attr.aria-label]="'Frequência no login: ' + a.produto.nome"
+                  class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
+                >
+                  @for (p of periodicidades; track p) {
+                    <option [value]="p" [selected]="a.periodicidade === p">{{ rotuloPeriodicidade[p] }}</option>
+                  }
+                </select>
+              </td>
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                @if (a.situacao === 'ABERTO') {
+                  @if (a.descartadoEm) {
+                    <button type="button" (click)="restaurar(a)" [disabled]="ocupado" [attr.aria-label]="'Restaurar alerta de ' + a.produto.nome" class="font-medium text-emerald-700 hover:underline disabled:opacity-60">
+                      Restaurar
+                    </button>
+                    <span class="block text-xs text-slate-400">descartado {{ a.descartadoEm | date: 'dd/MM HH:mm' }}</span>
+                  } @else {
+                    <button type="button" (click)="descartar(a)" [disabled]="ocupado" [attr.aria-label]="'Descartar alerta de ' + a.produto.nome" class="font-medium text-slate-600 hover:text-slate-900 hover:underline disabled:opacity-60">
+                      Descartar
+                    </button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="px-4 py-10 text-center text-slate-500">
+                {{ filtrando() ? 'Nenhum alerta encontrado com esses filtros.' : 'Nenhum alerta em aberto: o estoque está em dia.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (pagina(); as pg) {
+    @if (pg.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
+        <span>{{ pg.page * pg.size + 1 }}–{{ pg.page * pg.size + pg.content.length }} de {{ pg.totalElements }} alertas</span>
+        @if (pg.totalPages > 1) {
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              (click)="irParaPagina(pg.page - 1)"
+              [disabled]="pg.page === 0 || carregando()"
+              class="rounded-md border border-slate-300 px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Anterior
+            </button>
+            <span>Página {{ pg.page + 1 }} de {{ pg.totalPages }}</span>
+            <button
+              type="button"
+              (click)="irParaPagina(pg.page + 1)"
+              [disabled]="pg.page + 1 >= pg.totalPages || carregando()"
+              class="rounded-md border border-slate-300 px-3 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Próxima
+            </button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

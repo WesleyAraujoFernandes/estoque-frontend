@@ -110,6 +110,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'estoque/alertas',
+        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        title: 'Alertas de estoque · StockOnYou',
+        loadComponent: () => import('./pages/alertas/alertas-lista').then((m) => m.AlertasLista),
+      },
+      {
         // Consulta: qualquer perfil. Cadastro e edição: ADMIN e GERENTE.
         path: 'cadastros/produtos',
         children: [

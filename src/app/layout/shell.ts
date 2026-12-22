@@ -7,13 +7,14 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { ROTULO_PERFIL } from '../core/models/auth.models';
+import { AlertasLogin } from './alertas-login';
 import { MENU } from './menu';
 
 /** Moldura das telas autenticadas: menu lateral + barra superior com o menu do usuário. */
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'fecharMenuSeForaDele($event)' },
-  imports: [DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AlertasLogin, DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './shell.html',
 })
 export class Shell {

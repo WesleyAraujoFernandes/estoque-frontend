@@ -1,0 +1,78 @@
+<dialog
+  #dialogo
+  (click)="cliqueNoFundo($event)"
+  aria-labelledby="titulo-alertas"
+  class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50"
+>
+  <div class="flex max-h-[85vh] flex-col">
+    <div class="flex items-start justify-between gap-3 px-5 pt-5">
+      <div>
+        <h2 id="titulo-alertas" class="text-lg font-semibold text-slate-900">Alertas de estoque</h2>
+        <p class="text-sm text-slate-500">
+          {{ alertas().length === 1 ? '1 produto precisa' : alertas().length + ' produtos precisam' }} da sua atenção.
+          O que você descartar não aparece mais no seu login, a não ser que a situação piore ou se repita.
+        </p>
+      </div>
+      <button type="button" (click)="fechar()" class="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Fechar alertas">✕</button>
+    </div>
+
+    @if (erro(); as m) {
+      <div class="mx-5 mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ m }}</div>
+    }
+
+    <ul class="mt-4 min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto border-y border-slate-100 px-5 text-sm">
+      @for (a of alertas(); track a.id) {
+        <li class="flex items-start justify-between gap-3 py-3">
+          <div class="min-w-0">
+            <p class="font-medium break-words text-slate-900">
+              <span class="mr-1 inline-flex rounded-full px-2 py-0.5 text-xs font-medium" [class]="cor[a.importancia]">
+                <span class="sr-only">Importância </span>{{ rotulo[a.importancia] }}
+              </span>
+              {{ a.nome }}
+            </p>
+            <p class="mt-0.5 text-slate-500">
+              {{ a.descricao }}
+              @if (a.produto.sugestaoReposicao) { Sugestão de compra: {{ a.produto.sugestaoReposicao }} {{ a.produto.unidade }}. }
+            </p>
+            <a
+              routerLink="/estoque/movimentacoes/nova"
+              [queryParams]="{ produtoId: a.produto.id }"
+              (click)="fechar()"
+              class="mt-1 inline-block font-medium text-emerald-700 hover:underline"
+              [attr.aria-label]="'Registrar entrada de ' + a.produto.nome"
+              >Registrar entrada</a
+            >
+          </div>
+          <button
+            type="button"
+            (click)="descartar([a])"
+            [disabled]="descartando()"
+            [attr.aria-label]="'Descartar alerta de ' + a.produto.nome"
+            class="shrink-0 rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            Descartar
+          </button>
+        </li>
+      }
+    </ul>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+      <a routerLink="/estoque/alertas" (click)="fechar()" class="text-sm font-medium text-slate-600 hover:text-slate-900">Ver todos os alertas</a>
+      <div class="flex gap-2">
+        @if (alertas().length > 1) {
+          <button
+            type="button"
+            (click)="descartar(alertas())"
+            [disabled]="descartando()"
+            class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            Descartar todos
+          </button>
+        }
+        <button type="button" (click)="fechar()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+</dialog>
