@@ -26,6 +26,11 @@ export interface Movimentacao {
   saldoAnterior: number;
   saldoPosterior: number;
   custoUnitario: number | null;
+  /** Dados da compra; null quando a entrada não é compra. */
+  fornecedorId: number | null;
+  fornecedorNome: string | null;
+  precoEmbalagem: number | null;
+  unidadesPorEmbalagem: number | null;
   documento: string | null;
   observacao: string | null;
   dataMovimentacao: string;
@@ -49,12 +54,22 @@ export interface MovimentacaoAgrupada {
   unica: Movimentacao | null;
 }
 
+/** De quem se comprou e quanto se pagou. Atualiza o preço do fornecedor no cadastro do produto. */
+export interface Compra {
+  fornecedorId: number;
+  precoEmbalagem: number;
+  unidadesPorEmbalagem: number;
+}
+
 export interface NovaMovimentacao {
   produtoId: number;
   tipo: TipoMovimentacao;
+  /** Sempre em unidades; na compra, embalagens × unidades por embalagem. */
   quantidade: number;
-  /** Só em ENTRADA (opcional): atualiza o preço de custo do produto. */
+  /** Só em ENTRADA sem compra (opcional): atualiza o preço de custo do produto. */
   custoUnitario: number | null;
+  /** Só em ENTRADA (opcional): o custo unitário sai do preço da embalagem. */
+  compra: Compra | null;
   documento: string | null;
   /** Obrigatória no AJUSTE (motivo). */
   observacao: string | null;

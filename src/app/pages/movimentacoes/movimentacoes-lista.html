@@ -83,7 +83,7 @@
           <th class="px-4 py-3">Tipo</th>
           <th class="px-4 py-3 text-right">Quantidade</th>
           <th class="hidden px-4 py-3 text-right sm:table-cell">Saldo</th>
-          <th class="hidden px-4 py-3 lg:table-cell">Documento / observação</th>
+          <th class="hidden px-4 py-3 lg:table-cell">Fornecedor / documento</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
@@ -224,8 +224,14 @@
     {{ m.saldoAnterior | number }} → <span class="font-medium text-slate-900">{{ m.saldoPosterior | number }}</span>
   </td>
   <td class="hidden max-w-xs px-4 py-3 text-slate-600 lg:table-cell">
+    @if (m.fornecedorNome) {
+      <p class="font-medium text-slate-700">{{ m.fornecedorNome }}</p>
+      <p class="text-xs text-slate-500">
+        {{ m.quantidade / m.unidadesPorEmbalagem | number }} × {{ m.precoEmbalagem | currency: 'BRL' }}{{ m.unidadesPorEmbalagem > 1 ? ' (' + m.unidadesPorEmbalagem + ' un.)' : '' }}
+      </p>
+    }
     @if (m.documento) { <p class="font-medium text-slate-700">{{ m.documento }}</p> }
     @if (m.observacao) { <p class="line-clamp-2 text-slate-500" [title]="m.observacao">{{ m.observacao }}</p> }
-    @if (!m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
+    @if (!m.fornecedorNome && !m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
   </td>
 </ng-template>
