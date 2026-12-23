@@ -133,6 +133,53 @@ export interface CancelamentosRelatorio {
   valorPerdasAjuste: number;
 }
 
+/** Preços por unidade, com até 4 casas. */
+export interface CompraPorProduto {
+  produtoId: number;
+  sku: string;
+  nome: string;
+  unidade: UnidadeMedida;
+  compras: number;
+  quantidade: number;
+  total: number;
+  precoMedio: number;
+  /** Última compra antes do período ou, se não houve, a primeira dele. Null se só há uma compra. */
+  precoAnterior: number | null;
+  precoAtual: number;
+  variacaoPercentual: number | null;
+}
+
+export interface CompraItem {
+  id: number;
+  data: string;
+  fornecedorId: number;
+  fornecedor: string;
+  produtoId: number;
+  sku: string;
+  produto: string;
+  unidade: UnidadeMedida;
+  quantidade: number;
+  precoEmbalagem: number;
+  unidadesPorEmbalagem: number;
+  precoUnitario: number;
+  total: number;
+  documento: string | null;
+}
+
+/** Entradas registradas como compra, pelo preço pago na época. */
+export interface ComprasRelatorio {
+  dataInicio: string;
+  dataFim: string;
+  total: number;
+  /** Do maior gasto para o menor. */
+  porFornecedor: { fornecedorId: number; nome: string; compras: number; total: number }[];
+  porProduto: CompraPorProduto[];
+  /** Todos os dias do período, inclusive sem compra. */
+  porDia: { data: string; compras: number; total: number }[];
+  /** Mais recentes primeiro. */
+  itens: CompraItem[];
+}
+
 /** /api/relatorios (só ADMIN e GERENTE). */
 @Injectable({ providedIn: 'root' })
 export class RelatoriosService {
@@ -151,6 +198,12 @@ export class RelatoriosService {
     let params = new HttpParams().set('somenteAbaixoDoMinimo', somenteAbaixoDoMinimo);
     if (categoriaId) params = params.set('categoriaId', categoriaId);
     return this.http.get<EstoqueRelatorio>(`${this.url}/estoque`, { params });
+  }
+
+  compras(p: Periodo, fornecedorId: number | null): Observable<ComprasRelatorio> {
+    return this.http.get<ComprasRelatorio>(`${this.url}/compras`, {
+      params: { ...p, ...(fornecedorId && { fornecedorId }) },
+    });
   }
 
   cancelamentos(p: Periodo): Observable<CancelamentosRelatorio> {
