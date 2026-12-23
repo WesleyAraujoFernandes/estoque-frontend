@@ -5,15 +5,16 @@ import { RouterLink } from '@angular/router';
 import { Alerta, AlertasService, COR_IMPORTANCIA, ROTULO_IMPORTANCIA } from '../core/alertas/alertas.service';
 import { AuthService } from '../core/auth/auth.service';
 import { mensagemDeErro } from '../core/http-erro';
+import { Pode } from '../core/auth/pode.directive';
 
 /**
- * Pop-up com os alertas de estoque, mostrado uma vez depois do login de ADMIN e GERENTE.
+ * Pop-up com os alertas de estoque, mostrado uma vez depois do login de quem consulta os alertas.
  * Fechar só esconde até a próxima vez (conforme a periodicidade); descartar tira o alerta
  * dos próximos logins deste usuário.
  */
 @Component({
   selector: 'app-alertas-login',
-  imports: [RouterLink],
+  imports: [RouterLink, Pode],
   templateUrl: './alertas-login.html',
 })
 export class AlertasLogin {
@@ -29,7 +30,7 @@ export class AlertasLogin {
 
   constructor() {
     const entrou = this.service.consumirLogin();
-    if (!entrou || !inject(AuthService).temPerfil('ADMIN', 'GERENTE')) return;
+    if (!entrou || !inject(AuthService).pode('ALERTAS_CONSULTAR')) return;
     this.service
       .pendentes()
       .pipe(takeUntilDestroyed(inject(DestroyRef)))

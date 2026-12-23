@@ -35,6 +35,7 @@
               @if (a.produto.sugestaoReposicao) { Sugestão de compra: {{ a.produto.sugestaoReposicao }} {{ a.produto.unidade }}. }
             </p>
             <a
+              *pode="'MOVIMENTACOES_INCLUIR'"
               routerLink="/estoque/movimentacoes/nova"
               [queryParams]="{ produtoId: a.produto.id }"
               (click)="fechar()"

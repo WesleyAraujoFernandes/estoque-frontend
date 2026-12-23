@@ -5,12 +5,15 @@ import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AlertasService } from '../alertas/alertas.service';
-import { Perfil, Usuario } from '../models/auth.models';
+import { Permissao, Usuario, UsuarioLogado } from '../models/auth.models';
 
 /** Sessão do Keycloak em que o usuário já foi recebido (para saber quando houve um novo login). */
 const CHAVE_SESSAO = 'stockonyou.sid';
 /** Onde o login antigo guardava o token. */
 const CHAVE_ANTIGA = 'stockonyou.sessao';
+const URL_EU = `${environment.apiUrl}/auth/me`;
+/** Intervalo mínimo entre duas consultas das permissões. */
+const RECONSULTAR_MS = 5_000;
 
 /**
  * - ENTRANDO: aguardando o Keycloak ou os dados do usuário.
@@ -22,7 +25,7 @@ export type EstadoSessao = 'ENTRANDO' | 'PRONTO' | 'SEM_ACESSO' | 'INDISPONIVEL'
 /**
  * Login no Keycloak (OAuth2, Authorization Code com PKCE). O sistema não vê a senha, e o token
  * fica só na memória da página: ao recarregar, o Keycloak devolve outro sem pedir a senha,
- * enquanto a sessão dele durar. Perfil e nome vêm da API (/auth/me).
+ * enquanto a sessão dele durar. Nome, perfil e permissões vêm da API (/auth/me).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -30,7 +33,7 @@ export class AuthService {
   private readonly alertas = inject(AlertasService);
   private readonly keycloak = new Keycloak(environment.keycloak);
 
-  private readonly _usuario = signal<Usuario | null>(null);
+  private readonly _usuario = signal<UsuarioLogado | null>(null);
   private readonly _estado = signal<EstadoSessao>('ENTRANDO');
 
   readonly usuario = this._usuario.asReadonly();
@@ -48,7 +51,7 @@ export class AuthService {
         checkLoginIframe: false,
       });
       if (!entrou) return; // a página está indo para o login
-      this._usuario.set(await firstValueFrom(this.http.get<Usuario>(`${environment.apiUrl}/auth/me`)));
+      this._usuario.set(await firstValueFrom(this.http.get<UsuarioLogado>(URL_EU)));
       this.registrarSeForNovoLogin();
       this._estado.set('PRONTO');
     } catch (erro) {
@@ -57,9 +60,28 @@ export class AuthService {
     }
   }
 
-  temPerfil(...perfis: Perfil[]): boolean {
-    const p = this.usuario()?.perfil;
-    return !!p && perfis.includes(p);
+  /** Acesso total: só ele gerencia usuários e perfis. */
+  readonly admin = computed(() => this._usuario()?.admin ?? false);
+  private readonly permissoes = computed(() => new Set(this._usuario()?.permissoes));
+  private ultimaConsulta = 0;
+
+  /** Se o perfil do usuário tem ao menos uma das permissões. */
+  pode(...permissoes: Permissao[]): boolean {
+    return permissoes.some((p) => this.permissoes().has(p));
+  }
+
+  /** Busca de novo as permissões: o perfil pode ter mudado com a pessoa dentro do sistema. */
+  atualizarPermissoes(): void {
+    const agora = Date.now();
+    if (!this.logado() || agora - this.ultimaConsulta < RECONSULTAR_MS) return;
+    this.ultimaConsulta = agora;
+    this.http.get<UsuarioLogado>(URL_EU).subscribe({
+      next: (u) => {
+        // Sem mudança, não redesenha a tela
+        if (JSON.stringify(u) !== JSON.stringify(this._usuario())) this._usuario.set(u);
+      },
+      error: () => {},
+    });
   }
 
   /** Token para a API, renovado se estiver para vencer. Com a sessão encerrada, volta ao login. */
@@ -79,7 +101,8 @@ export class AuthService {
 
   /** Atualiza o usuário mostrado (ex.: depois de editar o próprio cadastro). */
   atualizarUsuarioLocal(usuario: Usuario): void {
-    if (this.usuario()?.id === usuario.id) this._usuario.set(usuario);
+    const { nome, email } = usuario;
+    this._usuario.update((u) => (u?.id === usuario.id ? { ...u, nome, email } : u));
   }
 
   /** A troca é feita na página do Keycloak, que volta para o início. */

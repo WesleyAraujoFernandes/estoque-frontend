@@ -24,6 +24,8 @@ import {
 import { mensagemDeErro } from '../../core/http-erro';
 import { GarcomDescontos } from './garcom-descontos';
 import { GarcomExtrato } from './garcom-extrato';
+import { AuthService } from '../../core/auth/auth.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 const LISTA = '/cadastros/garcons';
 
@@ -38,7 +40,7 @@ function algumDia(c: AbstractControl): ValidationErrors | null {
 /** Novo garçom (/cadastros/garcons/novo) e edição, com os descontos (/cadastros/garcons/:id). */
 @Component({
   selector: 'app-garcom-form',
-  imports: [ReactiveFormsModule, RouterLink, GarcomDescontos, GarcomExtrato],
+  imports: [ReactiveFormsModule, RouterLink, GarcomDescontos, GarcomExtrato, Pode],
   templateUrl: './garcom-form.html',
 })
 export class GarcomForm {
@@ -55,6 +57,9 @@ export class GarcomForm {
   protected readonly rotuloDia = ROTULO_DIA;
 
   protected readonly edicao = computed(() => !!this.id());
+  private readonly auth = inject(AuthService);
+  /** Quem não pode alterar ainda vê os dados. */
+  protected readonly somenteLeitura = computed(() => this.edicao() && !this.auth.pode('GARCONS_ALTERAR'));
   protected readonly garcom = signal<Garcom | null>(null);
   protected readonly carregando = signal(false);
   protected readonly salvando = signal(false);

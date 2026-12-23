@@ -97,7 +97,7 @@
           >
             <span class="hidden text-right sm:block">
               <span class="block text-sm font-medium text-slate-900">{{ u.nome }}</span>
-              <span class="block text-xs text-slate-500">{{ perfil() }}</span>
+              <span class="block text-xs text-slate-500">{{ u.perfil }}</span>
             </span>
             <span class="grid h-9 w-9 place-items-center rounded-full bg-slate-200 text-sm font-semibold text-slate-700">
               {{ iniciais() }}
@@ -136,7 +136,7 @@
           · {{ resumoAviso() }}
         </p>
         <span class="flex items-center gap-4">
-          <a routerLink="/cadastros/produtos" [queryParams]="{ repor: 1 }" class="font-medium text-amber-800 hover:underline">Ver produtos</a>
+          <a *pode="'PRODUTOS_CONSULTAR'" routerLink="/cadastros/produtos" [queryParams]="{ repor: 1 }" class="font-medium text-amber-800 hover:underline">Ver produtos</a>
           <button type="button" (click)="confirmarAviso()" [disabled]="confirmandoAviso()" class="rounded-md bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700 disabled:opacity-60">
             {{ confirmandoAviso() ? 'Confirmando...' : 'Confirmar recebimento' }}
           </button>

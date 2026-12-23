@@ -14,7 +14,7 @@ body {
 
 /* Campo de formulário padrão */
 @utility campo {
-  @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200;
+  @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500;
 }
 @utility campo-erro {
   @apply border-red-400 focus:border-red-500 focus:ring-red-200;

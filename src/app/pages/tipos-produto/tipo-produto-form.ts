@@ -5,13 +5,15 @@ import { Router, RouterLink } from '@angular/router';
 
 import { mensagemDeErro } from '../../core/http-erro';
 import { TipoProduto, TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 const LISTA = '/cadastros/tipos-produto';
 
 /** Novo tipo (/cadastros/tipos-produto/novo) e edição (/cadastros/tipos-produto/:id). */
 @Component({
   selector: 'app-tipo-produto-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Pode],
   templateUrl: './tipo-produto-form.html',
 })
 export class TipoProdutoForm {
@@ -23,6 +25,9 @@ export class TipoProdutoForm {
   readonly id = input<string>();
 
   protected readonly edicao = computed(() => !!this.id());
+  private readonly auth = inject(AuthService);
+  /** Quem não pode alterar ainda vê os dados. */
+  protected readonly somenteLeitura = computed(() => this.edicao() && !this.auth.pode('CATEGORIAS_ALTERAR'));
   protected readonly tipo = signal<TipoProduto | null>(null);
 
   protected readonly carregando = signal(false);

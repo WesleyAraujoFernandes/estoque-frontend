@@ -18,7 +18,11 @@
   @if (carregando()) {
     <div class="mt-6 h-72 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
   } @else if (!edicao() || fornecedor()) {
+    @if (somenteLeitura()) {
+      <p class="mt-6 rounded-md border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600" role="status">Seu perfil permite ver estes dados, mas não alterá-los.</p>
+    }
     <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <fieldset class="contents" [disabled]="somenteLeitura()">
       <div class="grid gap-5 p-6 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <label for="nome" class="block text-sm font-medium text-slate-700">Nome / razão social</label>
@@ -81,10 +85,13 @@
 
       <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
         <a routerLink="/cadastros/fornecedores" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
-        <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+        @if (!somenteLeitura()) {
+          <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
           {{ salvando() ? 'Salvando...' : edicao() ? 'Salvar alterações' : 'Criar fornecedor' }}
         </button>
+        }
       </div>
+      </fieldset>
     </form>
 
     @if (fornecedor(); as f) {
@@ -100,6 +107,7 @@
           </p>
         </div>
         <button
+          *pode="'FORNECEDORES_EXCLUIR'"
           type="button"
           (click)="alternarStatus()"
           [disabled]="alterandoStatus()"
@@ -111,7 +119,7 @@
       </section>
 
       <!-- Exclusão -->
-      <section class="mt-6 rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+      <section *pode="'FORNECEDORES_EXCLUIR'" class="mt-6 rounded-xl border border-red-200 bg-white p-6 shadow-sm">
         <h2 class="text-base font-semibold text-slate-900">Excluir fornecedor</h2>
         <p class="mt-1 text-sm text-slate-500">
           Se houver produtos vinculados a este fornecedor, ele não é excluído: fica apenas inativo.

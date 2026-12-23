@@ -1,12 +1,14 @@
-import { Perfil } from '../core/models/auth.models';
+import { Permissao } from '../core/models/auth.models';
 
 export interface ItemMenu {
   rotulo: string;
   rota: string;
   /** Ícone: caminho SVG (heroicons outline, 24x24). */
   icone: string;
-  /** Se informado, só esses perfis veem o item. */
-  perfis?: Perfil[];
+  /** Permissão para ver o item; sem ela, todos veem. */
+  acesso?: Permissao;
+  /** Só o administrador vê. */
+  soAdmin?: boolean;
   /** Mostra ao lado do item o indicador discreto de produtos a repor. */
   alertaReposicao?: boolean;
   /** Mostra ao lado do item a quantidade de alertas em aberto. */
@@ -58,32 +60,34 @@ const ICONE = {
     'M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z',
   // heroicons "x-circle"
   cancelamentos: 'M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  // heroicons "key"
+  perfis:
+    'M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z',
   usuarios:
     'M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z',
 };
 
 /**
  * Menu lateral. Para incluir uma tela nova, adicione um item na seção certa
- * (e a rota correspondente em app.routes.ts, com o mesmo perfilGuard).
+ * (e a rota correspondente em app.routes.ts, com o mesmo podeGuard).
  */
 export const MENU: SecaoMenu[] = [
   { itens: [{ rotulo: 'Início', rota: '/inicio', icone: ICONE.inicio }] },
   {
     titulo: 'Atendimento',
     itens: [
-      { rotulo: 'Comandas', rota: '/comandas', icone: ICONE.comandas },
-      { rotulo: 'Balcão', rota: '/balcao', icone: ICONE.balcao },
+      { rotulo: 'Comandas', rota: '/comandas', acesso: 'COMANDAS_CONSULTAR', icone: ICONE.comandas },
+      { rotulo: 'Balcão', rota: '/balcao', acesso: 'COMANDAS_INCLUIR', icone: ICONE.balcao },
     ],
   },
   {
     titulo: 'Estoque',
     itens: [
-      { rotulo: 'Movimentações', rota: '/estoque/movimentacoes', icone: ICONE.movimentacoes },
+      { rotulo: 'Movimentações', rota: '/estoque/movimentacoes', acesso: 'MOVIMENTACOES_CONSULTAR', icone: ICONE.movimentacoes },
       {
         rotulo: 'Alertas',
-        rota: '/estoque/alertas',
+        rota: '/estoque/alertas', acesso: 'ALERTAS_CONSULTAR',
         icone: ICONE.alertas,
-        perfis: ['ADMIN', 'GERENTE'],
         contadorAlertas: true,
       },
     ],
@@ -91,35 +95,33 @@ export const MENU: SecaoMenu[] = [
   {
     titulo: 'Cadastros',
     itens: [
-      { rotulo: 'Produtos', rota: '/cadastros/produtos', icone: ICONE.produtos, alertaReposicao: true },
+      { rotulo: 'Produtos', rota: '/cadastros/produtos', acesso: 'PRODUTOS_CONSULTAR', icone: ICONE.produtos, alertaReposicao: true },
       {
         rotulo: 'Tipos de produto',
-        rota: '/cadastros/tipos-produto',
+        rota: '/cadastros/tipos-produto', acesso: 'CATEGORIAS_CONSULTAR',
         icone: ICONE.tiposProduto,
-        perfis: ['ADMIN', 'GERENTE'],
       },
       {
         rotulo: 'Fornecedores',
-        rota: '/cadastros/fornecedores',
+        rota: '/cadastros/fornecedores', acesso: 'FORNECEDORES_CONSULTAR',
         icone: ICONE.fornecedores,
-        perfis: ['ADMIN', 'GERENTE'],
       },
-      { rotulo: 'Garçons', rota: '/cadastros/garcons', icone: ICONE.garcons, perfis: ['ADMIN', 'GERENTE'] },
-      { rotulo: 'Usuários', rota: '/cadastros/usuarios', icone: ICONE.usuarios, perfis: ['ADMIN'] },
+      { rotulo: 'Garçons', rota: '/cadastros/garcons', acesso: 'GARCONS_CONSULTAR', icone: ICONE.garcons },
+      { rotulo: 'Usuários', rota: '/cadastros/usuarios', soAdmin: true, icone: ICONE.usuarios },
+      { rotulo: 'Perfis de acesso', rota: '/cadastros/perfis', soAdmin: true, icone: ICONE.perfis },
     ],
   },
   {
     titulo: 'Relatórios',
     itens: [
-      { rotulo: 'Vendas', rota: '/relatorios/vendas', icone: ICONE.vendas, perfis: ['ADMIN', 'GERENTE'] },
-      { rotulo: 'Mais vendidos', rota: '/relatorios/produtos', icone: ICONE.maisVendidos, perfis: ['ADMIN', 'GERENTE'] },
-      { rotulo: 'Posição do estoque', rota: '/relatorios/estoque', icone: ICONE.posicaoEstoque, perfis: ['ADMIN', 'GERENTE'] },
-      { rotulo: 'Compras', rota: '/relatorios/compras', icone: ICONE.compras, perfis: ['ADMIN', 'GERENTE'] },
+      { rotulo: 'Vendas', rota: '/relatorios/vendas', acesso: 'RELATORIO_VENDAS_CONSULTAR', icone: ICONE.vendas },
+      { rotulo: 'Mais vendidos', rota: '/relatorios/produtos', acesso: 'RELATORIO_PRODUTOS_CONSULTAR', icone: ICONE.maisVendidos },
+      { rotulo: 'Posição do estoque', rota: '/relatorios/estoque', acesso: 'RELATORIO_ESTOQUE_CONSULTAR', icone: ICONE.posicaoEstoque },
+      { rotulo: 'Compras', rota: '/relatorios/compras', acesso: 'RELATORIO_COMPRAS_CONSULTAR', icone: ICONE.compras },
       {
         rotulo: 'Cancelamentos e ajustes',
-        rota: '/relatorios/cancelamentos',
+        rota: '/relatorios/cancelamentos', acesso: 'RELATORIO_CANCELAMENTOS_CONSULTAR',
         icone: ICONE.cancelamentos,
-        perfis: ['ADMIN', 'GERENTE'],
       },
     ],
   },

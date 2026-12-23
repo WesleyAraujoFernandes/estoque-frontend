@@ -90,8 +90,7 @@ export interface FiltroProdutos {
 }
 
 /**
- * /api/produtos. Leitura: qualquer usuário logado.
- * Cadastrar, alterar, ativar e inativar: ADMIN e GERENTE.
+ * /api/produtos.
  */
 @Injectable({ providedIn: 'root' })
 export class ProdutosService {

@@ -29,8 +29,7 @@ export interface FornecedorDados {
 }
 
 /**
- * /api/fornecedores. Leitura: qualquer usuário logado.
- * Cadastrar, alterar, ativar, inativar e excluir: ADMIN e GERENTE.
+ * /api/fornecedores.
  */
 @Injectable({ providedIn: 'root' })
 export class FornecedoresService {

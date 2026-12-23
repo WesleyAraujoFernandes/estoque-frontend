@@ -4,7 +4,7 @@
     <h1 class="text-2xl font-semibold text-slate-900">Produtos</h1>
     <p class="mt-1 text-sm text-slate-500">Itens do estoque, com saldo atual, estoque mínimo e preços.</p>
   </div>
-  @if (podeEditar) {
+  @if (auth.pode('PRODUTOS_INCLUIR')) {
     <a
       routerLink="novo"
       class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
@@ -120,7 +120,7 @@
                 }
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
-                @if (p.ativo && p.abaixoDoMinimo) {
+                @if (p.ativo && p.abaixoDoMinimo && auth.pode('MOVIMENTACOES_INCLUIR')) {
                   <a
                     routerLink="/estoque/movimentacoes/nova"
                     [queryParams]="{ produtoId: p.id, tipo: 'ENTRADA' }"
@@ -129,7 +129,7 @@
                     >Entrada</a
                   >
                 }
-                @if (p.ativo) {
+                @if (p.ativo && auth.pode('MOVIMENTACOES_INCLUIR')) {
                   <a
                     routerLink="/estoque/movimentacoes/nova"
                     [queryParams]="{ produtoId: p.id, tipo: 'AJUSTE' }"
@@ -138,7 +138,7 @@
                     >Ajustar</a
                   >
                 }
-                @if (podeEditar) {
+                @if (auth.pode('PRODUTOS_ALTERAR', 'PRODUTOS_EXCLUIR')) {
                   <a [routerLink]="[p.id]" class="ml-3 font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
                 }
               </td>

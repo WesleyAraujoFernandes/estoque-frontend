@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Fornecedor, FornecedorDados, FornecedoresService } from '../../core/fornecedores/fornecedores.service';
 import { cnpjValido, formatarCnpj, formatarTelefone, somenteDigitos } from '../../core/formatos';
 import { mensagemDeErro } from '../../core/http-erro';
+import { AuthService } from '../../core/auth/auth.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 const LISTA = '/cadastros/fornecedores';
 
@@ -24,7 +26,7 @@ function validarTelefone(c: AbstractControl): ValidationErrors | null {
 /** Novo fornecedor (/cadastros/fornecedores/novo) e edição (/cadastros/fornecedores/:id). */
 @Component({
   selector: 'app-fornecedor-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Pode],
   templateUrl: './fornecedor-form.html',
 })
 export class FornecedorForm {
@@ -36,6 +38,9 @@ export class FornecedorForm {
   readonly id = input<string>();
 
   protected readonly edicao = computed(() => !!this.id());
+  private readonly auth = inject(AuthService);
+  /** Quem não pode alterar ainda vê os dados. */
+  protected readonly somenteLeitura = computed(() => this.edicao() && !this.auth.pode('FORNECEDORES_ALTERAR'));
   protected readonly fornecedor = signal<Fornecedor | null>(null);
 
   protected readonly carregando = signal(false);

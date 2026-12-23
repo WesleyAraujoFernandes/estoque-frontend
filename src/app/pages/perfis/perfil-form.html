@@ -1,0 +1,123 @@
+<div class="mx-auto max-w-4xl">
+  <a routerLink="/cadastros/perfis" class="text-sm text-slate-500 hover:text-slate-800">← Perfis de acesso</a>
+  <h1 class="mt-3 text-2xl font-semibold text-slate-900">{{ perfil()?.admin ? 'Perfil de administrador' : edicao() ? 'Editar perfil' : 'Novo perfil' }}</h1>
+  <p class="mt-1 text-sm text-slate-500">
+    @if (perfil()?.admin) {
+      Tem sempre acesso total, inclusive a usuários e perfis, e não pode ser alterado.
+    } @else {
+      Marque o que este perfil pode fazer. Sem Consultar, o módulo nem aparece no menu.
+    }
+  </p>
+
+  @if (erro(); as m) {
+    <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
+  }
+
+  @if (carregando()) {
+    <div class="mt-6 h-72 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
+  } @else if (secoes().length) {
+    <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <fieldset class="contents" [disabled]="perfil()?.admin">
+        <div class="grid gap-5 p-6 sm:grid-cols-2">
+          <div>
+            <label for="nome" class="block text-sm font-medium text-slate-700">Nome</label>
+            <input id="nome" formControlName="nome" maxlength="50" autocomplete="off" placeholder="Ex.: Caixa" class="campo mt-1" [class.campo-erro]="erroNome()" />
+            @if (erroNome(); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+          </div>
+          <div>
+            <label for="descricao" class="block text-sm font-medium text-slate-700">Descrição <span class="font-normal text-slate-500">(opcional)</span></label>
+            <input id="descricao" formControlName="descricao" maxlength="200" autocomplete="off" class="campo mt-1" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border-t border-slate-100">
+          <table class="min-w-full text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left">Módulo</th>
+                @for (a of acoes; track a.id) { <th scope="col" class="px-2 py-3 text-center">{{ a.rotulo }}</th> }
+                <th scope="col" class="px-4 py-3"><span class="sr-only">Marcar tudo</span></th>
+              </tr>
+            </thead>
+            @for (s of secoes(); track s.nome) {
+              <tbody class="divide-y divide-slate-100 border-t border-slate-200">
+                <tr>
+                  <th colspan="6" scope="rowgroup" class="px-6 pt-4 pb-1 text-left text-xs font-semibold text-slate-500">{{ s.nome }}</th>
+                </tr>
+                @for (m of s.modulos; track m.codigo) {
+                  <tr>
+                    <th scope="row" class="min-w-44 px-6 py-3 text-left font-normal">
+                      <span class="font-medium text-slate-900">{{ m.nome }}</span>
+                      @if (m.observacao) { <span class="block max-w-md text-xs text-slate-500">{{ m.observacao }}</span> }
+                    </th>
+                    @for (a of acoes; track a.id) {
+                      <td class="px-2 py-3 text-center">
+                        @if (m.acoes.includes(a.id)) {
+                          <input
+                            type="checkbox"
+                            class="h-4 w-4 cursor-pointer accent-emerald-600 disabled:cursor-not-allowed"
+                            [id]="m.codigo + '_' + a.id"
+                            [checked]="marcada(m, a.id)"
+                            (change)="alternar(m, a.id)"
+                            [attr.aria-label]="m.nome + ': ' + a.rotulo"
+                          />
+                        } @else {
+                          <span class="text-slate-300" aria-hidden="true">–</span>
+                        }
+                      </td>
+                    }
+                    <td class="px-4 py-3 text-right">
+                      @if (m.acoes.length > 1 && !perfil()?.admin) {
+                        <button type="button" (click)="alternarTudo(m)" [attr.aria-label]="(tudoMarcado(m) ? 'Desmarcar tudo em ' : 'Marcar tudo em ') + m.nome" class="text-xs font-medium whitespace-nowrap text-emerald-700 hover:text-emerald-900">
+                          {{ tudoMarcado(m) ? 'Desmarcar' : 'Marcar tudo' }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      </fieldset>
+
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+        @if (perfil(); as p) {
+          @if (!p.admin && p.usuarios) {
+            <p class="mr-auto text-xs text-slate-500">Vale na hora para {{ p.usuarios === 1 ? '1 usuário' : p.usuarios + ' usuários' }} com este perfil.</p>
+          }
+        }
+        <a routerLink="/cadastros/perfis" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ perfil()?.admin ? 'Voltar' : 'Cancelar' }}</a>
+        @if (!perfil()?.admin) {
+          <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+            {{ salvando() ? 'Salvando...' : edicao() ? 'Salvar alterações' : 'Criar perfil' }}
+          </button>
+        }
+      </div>
+    </form>
+
+    @if (perfil(); as p) {
+      @if (!p.admin) {
+        <section class="mt-6 rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+          <h2 class="text-base font-semibold text-slate-900">Excluir perfil</h2>
+          @if (p.usuarios) {
+            <p class="mt-1 text-sm text-slate-500">
+              {{ p.usuarios === 1 ? '1 usuário tem' : p.usuarios + ' usuários têm' }} este perfil. Para excluir, troque o perfil {{ p.usuarios === 1 ? 'dele' : 'deles' }} em Usuários.
+            </p>
+          } @else if (confirmandoExclusao()) {
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              <span class="text-sm text-slate-700">Excluir <strong>{{ p.nome }}</strong>? Essa ação não pode ser desfeita.</span>
+              <button type="button" (click)="excluir()" [disabled]="excluindo()" class="rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-red-700 disabled:opacity-70">
+                {{ excluindo() ? 'Excluindo...' : 'Sim, excluir' }}
+              </button>
+              <button type="button" (click)="confirmandoExclusao.set(false)" [disabled]="excluindo()" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>
+            </div>
+          } @else {
+            <p class="mt-1 text-sm text-slate-500">Nenhum usuário tem este perfil.</p>
+            <button type="button" (click)="confirmandoExclusao.set(true)" class="mt-4 rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50">Excluir</button>
+          }
+        </section>
+      }
+    }
+  }
+</div>

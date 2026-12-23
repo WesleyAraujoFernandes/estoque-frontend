@@ -12,7 +12,11 @@
   @if (carregando()) {
     <div class="mt-6 h-96 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
   } @else if (!edicao() || produto()) {
+    @if (somenteLeitura()) {
+      <p class="mt-6 rounded-md border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600" role="status">Seu perfil permite ver estes dados, mas não alterá-los.</p>
+    }
     <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <fieldset class="contents" [disabled]="somenteLeitura()">
       <!-- Identificação -->
       <div class="grid gap-5 p-6 sm:grid-cols-3">
         <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Identificação</h2>
@@ -164,12 +168,12 @@
                     Está no estoque mínimo ou abaixo. Informe o estoque ideal para o sistema sugerir quanto comprar.
                   }
                 </p>
-                <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id, tipo: 'ENTRADA' }" class="mt-1 inline-block font-semibold underline">Registrar entrada</a>
+                <a *pode="'MOVIMENTACOES_INCLUIR'" routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id, tipo: 'ENTRADA' }" class="mt-1 inline-block font-semibold underline">Registrar entrada</a>
               </div>
             }
             <p class="text-xs text-slate-500">Muda só por entradas, saídas e ajustes.</p>
-            <p class="mt-1 text-xs">
-              @if (p.ativo) {
+            <p *pode="'MOVIMENTACOES_CONSULTAR'" class="mt-1 text-xs">
+              @if (p.ativo && auth.pode('MOVIMENTACOES_INCLUIR')) {
                 <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id, tipo: 'AJUSTE' }" class="font-medium text-emerald-700 hover:text-emerald-900">Ajustar saldo</a>
                 ·
                 <a routerLink="/estoque/movimentacoes/nova" [queryParams]="{ produtoId: p.id }" class="font-medium text-emerald-700 hover:text-emerald-900">Entrada/saída</a>
@@ -217,10 +221,13 @@
 
       <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
         <a routerLink="/cadastros/produtos" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
-        <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+        @if (!somenteLeitura()) {
+          <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
           {{ salvando() ? 'Salvando...' : edicao() ? 'Salvar alterações' : 'Criar produto' }}
         </button>
+        }
       </div>
+      </fieldset>
     </form>
 
     @if (produto(); as p) {
@@ -235,6 +242,7 @@
           </p>
         </div>
         <button
+          *pode="'PRODUTOS_EXCLUIR'"
           type="button"
           (click)="alternarStatus()"
           [disabled]="alterandoStatus()"

@@ -11,6 +11,7 @@ const ROTAS_PUBLICAS = ['/avisos-estoque/confirmar-link'];
 /**
  * - Envia "Authorization: Bearer <token>" só nas chamadas à API, renovando o token se preciso.
  * - Um 401 com token recém-conferido significa que o sistema recusou o usuário.
+ * - Um 403 indica que o perfil não permite a operação: o menu e os botões se acertam.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const ehApi = req.url.startsWith(`${environment.apiUrl}/`);
@@ -22,6 +23,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     switchMap((token) => next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }))),
     catchError((erro: unknown) => {
       if (erro instanceof HttpErrorResponse && erro.status === 401) auth.acessoRecusado();
+      if (erro instanceof HttpErrorResponse && erro.status === 403) auth.atualizarPermissoes();
       return throwError(() => erro);
     }),
   );

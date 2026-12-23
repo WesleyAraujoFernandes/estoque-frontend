@@ -18,6 +18,7 @@ import {
 } from '../../core/alertas/alertas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
+import { AuthService } from '../../core/auth/auth.service';
 import { AlertaReposicaoService } from '../../core/produtos/alerta-reposicao.service';
 
 const TAMANHO_PAGINA = 20;
@@ -38,6 +39,7 @@ type Ordenacao = keyof typeof ORDENACOES;
   templateUrl: './alertas-lista.html',
 })
 export class AlertasLista {
+  protected readonly auth = inject(AuthService);
   private readonly service = inject(AlertasService);
   private readonly indicadores = inject(AlertaReposicaoService);
 

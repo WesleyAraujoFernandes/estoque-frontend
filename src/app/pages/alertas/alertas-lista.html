@@ -76,7 +76,11 @@
             @let ocupado = salvando().has(a.id);
             <tr class="align-top hover:bg-slate-50">
               <td class="min-w-56 px-4 py-3">
-                <a [routerLink]="['/cadastros/produtos', a.produto.id]" class="font-medium text-slate-900 hover:underline">{{ a.nome }}</a>
+                @if (auth.pode('PRODUTOS_ALTERAR', 'PRODUTOS_EXCLUIR')) {
+                  <a [routerLink]="['/cadastros/produtos', a.produto.id]" class="font-medium text-slate-900 hover:underline">{{ a.nome }}</a>
+                } @else {
+                  <span class="font-medium text-slate-900">{{ a.nome }}</span>
+                }
                 <p class="font-mono text-xs text-slate-500">{{ a.produto.sku }}</p>
                 <p class="mt-0.5 text-slate-500">{{ a.descricao }}</p>
               </td>
@@ -100,7 +104,7 @@
                     role="switch"
                     class="peer sr-only"
                     [checked]="a.ativo"
-                    [disabled]="ocupado"
+                    [disabled]="ocupado || !auth.pode('ALERTAS_ALTERAR')"
                     (change)="alternarAtivo(a, $event)"
                     [attr.aria-label]="'Alerta ligado: ' + a.produto.nome"
                   />
@@ -111,7 +115,7 @@
               <td class="px-4 py-3">
                 <select
                   (change)="escolherPeriodicidade(a, $event)"
-                  [disabled]="ocupado || !a.ativo"
+                  [disabled]="ocupado || !a.ativo || !auth.pode('ALERTAS_ALTERAR')"
                   [attr.aria-label]="'Frequência no login: ' + a.produto.nome"
                   class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 disabled:opacity-60"
                 >

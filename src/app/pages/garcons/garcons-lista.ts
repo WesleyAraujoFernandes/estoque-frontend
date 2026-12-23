@@ -4,13 +4,14 @@ import { RouterLink } from '@angular/router';
 
 import { Garcom, GarconsService, ROTULO_DIA, ROTULO_TURNO } from '../../core/garcons/garcons.service';
 import { mensagemDeErro } from '../../core/http-erro';
+import { Pode } from '../../core/auth/pode.directive';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
 
 /** /cadastros/garcons (ADMIN e GERENTE). */
 @Component({
   selector: 'app-garcons-lista',
-  imports: [CurrencyPipe, DecimalPipe, RouterLink],
+  imports: [CurrencyPipe, DecimalPipe, RouterLink, Pode],
   templateUrl: './garcons-lista.html',
 })
 export class GarconsLista {

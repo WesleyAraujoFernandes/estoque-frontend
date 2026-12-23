@@ -4,6 +4,7 @@ import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AlertasService } from '../alertas/alertas.service';
+import { AuthService } from '../auth/auth.service';
 import { AvisoPendente, AvisosEstoqueService } from '../avisos/avisos-estoque.service';
 import { DashboardResumo } from '../models/dashboard.models';
 
@@ -14,13 +15,14 @@ const INTERVALO_MINIMO_MS = 15_000;
 
 /**
  * Quantos produtos ativos estão no estoque mínimo ou abaixo e quantos estão sem estoque,
- * para os indicadores discretos do menu. Para ADMIN e GERENTE, também quantos alertas estão em aberto.
+ * para os indicadores discretos do menu. Para quem consulta os alertas, também quantos estão em aberto.
  * Atualiza a cada minuto e quando o usuário troca de tela (no máximo a cada 15 s).
  * Falhas são ignoradas: o indicador só some até a próxima consulta dar certo.
  */
 @Injectable({ providedIn: 'root' })
 export class AlertaReposicaoService {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
   private readonly avisos = inject(AvisosEstoqueService);
   private readonly alertas = inject(AlertasService);
 
@@ -32,20 +34,18 @@ export class AlertaReposicaoService {
   readonly semEstoque = this._semEstoque.asReadonly();
 
   private readonly _alertasAbertos = signal(0);
-  /** Alertas em aberto e ligados, descartados ou não (só ADMIN/GERENTE). */
+  /** Alertas em aberto e ligados, descartados ou não. */
   readonly alertasAbertos = this._alertasAbertos.asReadonly();
 
   private readonly _avisoPendente = signal<AvisoPendente | null>(null);
-  /** Aviso de estoque baixo enviado ao usuário e ainda não confirmado (só ADMIN/GERENTE). */
+  /** Aviso de estoque baixo enviado ao usuário e ainda não confirmado. */
   readonly avisoPendente = this._avisoPendente.asReadonly();
 
-  private recebeAvisos = false;
   private timer?: ReturnType<typeof setInterval>;
   private ultimaConsulta = 0;
 
   /** Começa a acompanhar (chamado pela moldura das telas logadas). */
-  iniciar(recebeAvisos = false): void {
-    this.recebeAvisos = recebeAvisos;
+  iniciar(): void {
     if (this.timer) return;
     this.atualizar(true);
     this.timer = setInterval(() => {
@@ -68,15 +68,17 @@ export class AlertaReposicaoService {
     const agora = Date.now();
     if (!forcar && agora - this.ultimaConsulta < INTERVALO_MINIMO_MS) return;
     this.ultimaConsulta = agora;
-    this.http.get<DashboardResumo>(`${environment.apiUrl}/dashboard/resumo`).subscribe({
-      next: (r) => {
-        this._quantidade.set(r.produtosAbaixoDoMinimo);
-        // Backend antigo não manda o campo: sem indicador até ser atualizado.
-        this._semEstoque.set(r.produtosSemEstoque ?? 0);
-      },
-      error: () => {},
-    });
-    if (this.recebeAvisos) {
+    if (this.auth.pode('PRODUTOS_CONSULTAR')) {
+      this.http.get<DashboardResumo>(`${environment.apiUrl}/dashboard/resumo`).subscribe({
+        next: (r) => {
+          this._quantidade.set(r.produtosAbaixoDoMinimo);
+          // Backend antigo não manda o campo: sem indicador até ser atualizado.
+          this._semEstoque.set(r.produtosSemEstoque ?? 0);
+        },
+        error: () => {},
+      });
+    }
+    if (this.auth.pode('ALERTAS_CONSULTAR')) {
       this.alertas.listar({ situacao: 'ABERTO', ativo: true, size: 1 }).subscribe({
         next: (p) => this._alertasAbertos.set(p.totalElements),
         error: () => {},

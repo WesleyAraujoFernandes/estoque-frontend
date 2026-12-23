@@ -4,12 +4,13 @@ import { RouterLink } from '@angular/router';
 import { Fornecedor, FornecedoresService } from '../../core/fornecedores/fornecedores.service';
 import { formatarCnpj, formatarTelefone, somenteDigitos } from '../../core/formatos';
 import { mensagemDeErro } from '../../core/http-erro';
+import { Pode } from '../../core/auth/pode.directive';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
 
 @Component({
   selector: 'app-fornecedores-lista',
-  imports: [RouterLink],
+  imports: [RouterLink, Pode],
   templateUrl: './fornecedores-lista.html',
 })
 export class FornecedoresLista {

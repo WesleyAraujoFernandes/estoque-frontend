@@ -102,7 +102,7 @@ export interface FiltroMovimentacoes {
   size?: number;
 }
 
-/** /api/movimentacoes. Consultar e registrar: qualquer perfil. Cancelar compra: ADMIN e GERENTE. */
+/** /api/movimentacoes. */
 @Injectable({ providedIn: 'root' })
 export class MovimentacoesService {
   private readonly http = inject(HttpClient);

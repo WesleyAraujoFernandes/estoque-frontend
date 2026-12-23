@@ -1,16 +1,22 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, RedirectCommand, Router } from '@angular/router';
 
-import { Perfil } from '../models/auth.models';
+import { Permissao } from '../models/auth.models';
 import { AuthService } from './auth.service';
 
 /** Exige login. Quem leva ao Keycloak é AuthService.iniciar(), antes da primeira tela. */
 export const authGuard: CanActivateFn = () => inject(AuthService).logado();
 
-/** Uso: canActivate: [authGuard, perfilGuard('ADMIN', 'GERENTE')] */
-export const perfilGuard =
-  (...perfis: Perfil[]): CanActivateFn =>
-  () => {
-    const auth = inject(AuthService);
-    return auth.temPerfil(...perfis) ? true : inject(Router).createUrlTree(['/inicio']);
-  };
+/** Exige uma das permissões. Uso: canActivate: [podeGuard('PRODUTOS_CONSULTAR')] */
+export const podeGuard =
+  (...permissoes: Permissao[]): CanActivateFn =>
+  () =>
+    inject(AuthService).pode(...permissoes) || semAcesso();
+
+/** Usuários e perfis: só o administrador. */
+export const adminGuard: CanActivateFn = () => inject(AuthService).admin() || semAcesso();
+
+/** Volta ao início, que explica o motivo. */
+function semAcesso(): RedirectCommand {
+  return new RedirectCommand(inject(Router).createUrlTree(['/inicio']), { state: { semAcesso: true } });
+}

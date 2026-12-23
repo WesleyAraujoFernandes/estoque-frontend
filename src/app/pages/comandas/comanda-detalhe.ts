@@ -101,8 +101,12 @@ export class ComandaDetalhe {
   protected readonly cancelando = signal(false);
   protected readonly erroCancelar = signal<string | null>(null);
   protected readonly avisoCancelamento = signal<string | null>(null);
-  /** Cancelar uma comanda já fechada (devolvendo ao estoque) é só para ADMIN e GERENTE. */
-  protected readonly podeEstornar = inject(AuthService).temPerfil('ADMIN', 'GERENTE');
+  private readonly auth = inject(AuthService);
+  /** Lançar itens, editar e fechar. */
+  protected readonly podeAlterar = computed(() => this.auth.pode('COMANDAS_ALTERAR'));
+  protected readonly podeCancelar = computed(() => this.auth.pode('COMANDAS_ALTERAR', 'COMANDAS_EXCLUIR'));
+  /** Cancelar uma comanda já fechada, devolvendo ao estoque. */
+  protected readonly podeEstornar = computed(() => this.auth.pode('COMANDAS_EXCLUIR'));
 
   constructor() {
     effect(() => {

@@ -26,7 +26,7 @@
 
 <!-- Abas -->
 <nav class="mt-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 print:hidden" aria-label="Relatórios">
-  @for (a of abas; track a.id) {
+  @for (a of abas(); track a.id) {
     <a
       [routerLink]="['/relatorios', a.id]"
       queryParamsHandling="preserve"

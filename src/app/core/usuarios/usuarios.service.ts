@@ -3,19 +3,19 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { Perfil, Usuario } from '../models/auth.models';
+import { Usuario } from '../models/auth.models';
 
 export interface UsuarioCriacao {
   nome: string;
   email: string;
   senha: string;
-  perfil: Perfil;
+  perfilId: number;
 }
 
 export interface UsuarioAtualizacao {
   nome: string;
   email: string;
-  perfil: Perfil;
+  perfilId: number;
   ativo: boolean;
 }
 

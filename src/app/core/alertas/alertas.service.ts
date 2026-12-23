@@ -69,7 +69,7 @@ export interface FiltroAlertas {
 /** Máximo de ids que o backend aceita por chamada. */
 const MAXIMO_IDS = 1000;
 
-/** /api/alertas (ADMIN e GERENTE). O descarte é de cada usuário; ativo e periodicidade valem para todos. */
+/** /api/alertas. O descarte é de cada usuário; ativo e periodicidade valem para todos. */
 @Injectable({ providedIn: 'root' })
 export class AlertasService {
   private readonly http = inject(HttpClient);

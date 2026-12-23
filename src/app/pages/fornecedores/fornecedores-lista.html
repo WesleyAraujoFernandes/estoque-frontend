@@ -5,6 +5,7 @@
     <p class="mt-1 text-sm text-slate-500">Empresas que fornecem os produtos do estoque.</p>
   </div>
   <a
+    *pode="'FORNECEDORES_INCLUIR'"
     routerLink="novo"
     class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
   >
@@ -88,7 +89,7 @@
                 }
               </td>
               <td class="px-4 py-3 text-right">
-                <a [routerLink]="[f.id]" class="font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
+                <a *pode="['FORNECEDORES_ALTERAR', 'FORNECEDORES_EXCLUIR']" [routerLink]="[f.id]" class="font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
               </td>
             </tr>
           } @empty {

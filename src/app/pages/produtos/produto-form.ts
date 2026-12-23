@@ -22,6 +22,8 @@ import {
   UnidadeMedida,
 } from '../../core/produtos/produtos.service';
 import { TipoProduto, TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 const LISTA = '/cadastros/produtos';
 const PRECO_MAXIMO = 9_999_999_999.99; // NUMERIC(12, 2)
@@ -70,7 +72,7 @@ function semRepetidos(c: AbstractControl): ValidationErrors | null {
 /** Novo produto (/cadastros/produtos/novo) e edição (/cadastros/produtos/:id). */
 @Component({
   selector: 'app-produto-form',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, DatePipe, DecimalPipe, Pode],
   templateUrl: './produto-form.html',
 })
 export class ProdutoForm {
@@ -85,6 +87,9 @@ export class ProdutoForm {
   protected readonly rotuloUnidade = ROTULO_UNIDADE;
 
   protected readonly edicao = computed(() => !!this.id());
+  protected readonly auth = inject(AuthService);
+  /** Quem não pode alterar ainda vê os dados. */
+  protected readonly somenteLeitura = computed(() => this.edicao() && !this.auth.pode('PRODUTOS_ALTERAR'));
   protected readonly produto = signal<Produto | null>(null);
   protected readonly tipos = signal<TipoProduto[]>([]);
   private readonly fornecedores = signal<Fornecedor[]>([]);

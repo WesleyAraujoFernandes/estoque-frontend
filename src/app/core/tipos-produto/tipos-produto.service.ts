@@ -18,8 +18,7 @@ export interface TipoProdutoDados {
 }
 
 /**
- * /api/categorias. Leitura: qualquer usuário logado.
- * Criar, alterar e excluir: ADMIN e GERENTE.
+ * /api/categorias.
  */
 @Injectable({ providedIn: 'root' })
 export class TiposProdutoService {
