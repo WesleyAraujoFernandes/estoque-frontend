@@ -544,7 +544,8 @@
           </section>
         }
         <p class="text-xs text-slate-500">
-          Só entradas com fornecedor informado; devoluções, estoque inicial e entradas antigas não entram. Os preços são por unidade.
+          Só entradas com fornecedor informado; devoluções, estoque inicial, entradas antigas e compras canceladas não entram.
+          Para cancelar uma compra errada, clique no produto e use "Cancelar compra". Os preços são por unidade.
           "Anterior" é o da última compra antes do período ou, se não houve, o da primeira compra do período{{ fornecedor() ? ', sempre deste fornecedor' : ', de qualquer fornecedor' }}.
         </p>
       </div>
@@ -685,6 +686,40 @@
             </table>
           } @else {
             <p class="px-5 pb-5 pt-2 text-sm text-slate-500">Nenhum ajuste de estoque no período.</p>
+          }
+        </section>
+        <!-- Compras canceladas -->
+        <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Compras canceladas</h2>
+          @if (r.compras.length) {
+            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+              <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" class="px-4 py-2">Quando</th>
+                  <th scope="col" class="px-4 py-2">Compra</th>
+                  <th scope="col" class="px-4 py-2">Motivo</th>
+                  <th scope="col" class="px-4 py-2 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                @for (c of r.compras; track c.id) {
+                  <tr>
+                    <td class="whitespace-nowrap px-4 py-2 text-slate-600">
+                      {{ c.canceladaEm | date: 'dd/MM HH:mm' }}
+                      <span class="block text-xs text-slate-500">{{ c.canceladaPor }}</span>
+                    </td>
+                    <td class="px-4 py-2">
+                      <span class="font-medium text-slate-900">{{ c.produto }}</span>
+                      <span class="block text-xs text-slate-500">{{ c.fornecedor }} · {{ c.quantidade | number }} un. · {{ c.data | date: 'dd/MM/yy' }}</span>
+                    </td>
+                    <td class="px-4 py-2 text-slate-700">{{ c.motivo }}</td>
+                    <td class="px-4 py-2 text-right tabular-nums">{{ c.total | currency: 'BRL' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="px-5 pb-5 pt-2 text-sm text-slate-500">Nenhuma compra cancelada no período.</p>
           }
         </section>
         <p class="text-xs text-slate-500">

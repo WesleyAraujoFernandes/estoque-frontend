@@ -34,6 +34,22 @@ export interface Movimentacao {
   documento: string | null;
   observacao: string | null;
   dataMovimentacao: string;
+  /** Só em compras canceladas. */
+  canceladaEm: string | null;
+  canceladaPor: string | null;
+  motivoCancelamento: string | null;
+}
+
+export interface CancelamentoCompra {
+  compra: Movimentacao;
+  saldoAnterior: number;
+  saldoPosterior: number;
+  /** Custo a que o produto voltou; null se não mudou. */
+  custoRestaurado: number | null;
+  /** O preço do fornecedor no cadastro voltou ao de antes da compra. */
+  precoFornecedorRestaurado: boolean;
+  /** Não se sabe o que havia antes: os valores da compra continuam no cadastro. */
+  conferirPrecos: boolean;
 }
 
 /** Movimentações do mesmo dia, produto e tipo somadas numa linha. */
@@ -86,7 +102,7 @@ export interface FiltroMovimentacoes {
   size?: number;
 }
 
-/** /api/movimentacoes. Consultar e registrar: qualquer perfil. */
+/** /api/movimentacoes. Consultar e registrar: qualquer perfil. Cancelar compra: ADMIN e GERENTE. */
 @Injectable({ providedIn: 'root' })
 export class MovimentacoesService {
   private readonly http = inject(HttpClient);
@@ -115,5 +131,10 @@ export class MovimentacoesService {
 
   registrar(dados: NovaMovimentacao): Observable<Movimentacao> {
     return this.http.post<Movimentacao>(this.url, dados);
+  }
+
+  /** Só ADMIN e GERENTE. Tira os itens do estoque e desfaz o custo e o preço do fornecedor. */
+  cancelarCompra(id: number, motivo: string): Observable<CancelamentoCompra> {
+    return this.http.post<CancelamentoCompra>(`${this.url}/${id}/cancelar`, { motivo });
   }
 }

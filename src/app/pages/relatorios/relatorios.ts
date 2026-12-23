@@ -439,6 +439,10 @@ export class Relatorios {
             'Ajuste de estoque', dataHoraCsv(a.data), null, `${a.sku} ${a.produto}`, a.saldoAnterior, a.saldoPosterior,
             a.valorCusto, a.observacao, null,
           ]),
+          ...r.compras.map((c) => [
+            'Compra cancelada', dataHoraCsv(c.canceladaEm), null, `${c.produto} (${c.fornecedor})`, c.quantidade, 0,
+            c.total, c.motivo, c.canceladaPor,
+          ]),
         ];
         baixarCsv(
           `cancelamentos-ajustes_${this.sufixo()}`,
@@ -462,7 +466,7 @@ export class Relatorios {
         return !!this.compras().dados?.itens.length;
       default: {
         const r = this.cancelamentos().dados;
-        return !!r && r.comandas.length + r.itensRetirados.length + r.ajustes.length > 0;
+        return !!r && r.comandas.length + r.itensRetirados.length + r.ajustes.length + r.compras.length > 0;
       }
     }
   });
