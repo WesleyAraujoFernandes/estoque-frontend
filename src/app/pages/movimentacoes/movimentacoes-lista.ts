@@ -1,8 +1,9 @@
 import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
 import {
@@ -68,6 +69,23 @@ export class MovimentacoesLista {
     () => !!this.dataInicio() && !!this.dataFim() && this.dataFim() < this.dataInicio(),
   );
 
+  // Cancelamento de compra
+  protected readonly podeCancelar = inject(AuthService).temPerfil('ADMIN', 'GERENTE');
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  protected readonly compra = signal<Movimentacao | null>(null);
+  protected readonly motivo = signal('');
+  protected readonly cancelando = signal(false);
+  protected readonly erroCancelar = signal<string | null>(null);
+
+  private readonly filtro = computed<FiltroMovimentacoes>(() => ({
+    produtoId: this.produto()?.id ?? null,
+    tipo: this.tipo(),
+    dataInicio: this.dataInicio() || null,
+    dataFim: this.dataFim() || null,
+    page: this.numeroPagina(),
+    size: TAMANHO_PAGINA,
+  }));
+
   private requisicao?: Subscription;
   private detalhes = new Subscription();
 
@@ -84,14 +102,7 @@ export class MovimentacoesLista {
     // Recarrega sempre que um filtro ou a página mudar.
     effect(() => {
       if (this.periodoInvalido()) return;
-      const filtro: FiltroMovimentacoes = {
-        produtoId: this.produto()?.id ?? null,
-        tipo: this.tipo(),
-        dataInicio: this.dataInicio() || null,
-        dataFim: this.dataFim() || null,
-        page: this.numeroPagina(),
-        size: TAMANHO_PAGINA,
-      };
+      const filtro = this.filtro();
       untracked(() => this.carregar(filtro));
     });
 
@@ -180,6 +191,54 @@ export class MovimentacoesLista {
 
   protected irParaPagina(n: number): void {
     this.numeroPagina.set(n);
+  }
+
+  // ---------- Cancelamento de compra ----------
+
+  protected abrirCancelamento(m: Movimentacao): void {
+    this.compra.set(m);
+    this.motivo.set('');
+    this.erroCancelar.set(null);
+    this.dialogo().nativeElement.showModal();
+  }
+
+  protected fecharCancelamento(): void {
+    this.dialogo().nativeElement.close();
+  }
+
+  protected digitarMotivo(evento: Event): void {
+    this.motivo.set((evento.target as HTMLTextAreaElement).value);
+  }
+
+  protected cancelarCompra(): void {
+    const m = this.compra();
+    const motivo = this.motivo().trim();
+    if (!m || this.cancelando()) return;
+    if (!motivo) {
+      this.erroCancelar.set('Informe o motivo do cancelamento.');
+      return;
+    }
+    this.cancelando.set(true);
+    this.erroCancelar.set(null);
+    this.service.cancelarCompra(m.id, motivo).subscribe({
+      next: (r) => {
+        this.cancelando.set(false);
+        this.fecharCancelamento();
+        const partes = [`Compra cancelada: o saldo de ${m.produtoNome} passou de ${r.saldoAnterior} para ${r.saldoPosterior}.`];
+        if (r.custoRestaurado !== null) {
+          partes.push(`O custo voltou para ${r.custoRestaurado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}.`);
+        }
+        if (r.precoFornecedorRestaurado) partes.push(`O preço de ${m.fornecedorNome} no cadastro voltou ao anterior.`);
+        if (r.conferirPrecos) partes.push('Confira o custo e o preço do fornecedor no cadastro do produto: não foi possível voltar aos anteriores.');
+        this.aviso.set(partes.join(' '));
+        this.carregar(this.filtro());
+        window.scrollTo({ top: 0 });
+      },
+      error: (e) => {
+        this.cancelando.set(false);
+        this.erroCancelar.set(mensagemDeErro(e, 'Não foi possível cancelar a compra.'));
+      },
+    });
   }
 
   /** Diferença no saldo (+5, −3, ...). */

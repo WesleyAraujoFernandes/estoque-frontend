@@ -123,12 +123,25 @@ export interface AjusteEstoque {
   data: string;
 }
 
+export interface CompraCancelada {
+  id: number;
+  data: string;
+  fornecedor: string;
+  produto: string;
+  quantidade: number;
+  total: number;
+  motivo: string;
+  canceladaPor: string;
+  canceladaEm: string;
+}
+
 export interface CancelamentosRelatorio {
   dataInicio: string;
   dataFim: string;
   comandas: ComandaCancelada[];
   itensRetirados: ItemRetirado[];
   ajustes: AjusteEstoque[];
+  compras: CompraCancelada[];
   /** Valor de custo das diferenças negativas dos ajustes. */
   valorPerdasAjuste: number;
 }
@@ -166,7 +179,7 @@ export interface CompraItem {
   documento: string | null;
 }
 
-/** Entradas registradas como compra, pelo preço pago na época. */
+/** Entradas registradas como compra e não canceladas, pelo preço pago na época. */
 export interface ComprasRelatorio {
   dataInicio: string;
   dataFim: string;

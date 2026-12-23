@@ -217,6 +217,18 @@
   @if (m && m.custoUnitario !== null) {
     <span class="block text-xs text-slate-400">{{ m.custoUnitario | currency: 'BRL' }} / un.</span>
   }
+  @if (m?.canceladaEm) {
+    <span class="mt-1 inline-flex rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">cancelada</span>
+  } @else if (m?.fornecedorId && podeCancelar) {
+    <button
+      type="button"
+      (click)="abrirCancelamento(m)"
+      [attr.aria-label]="'Cancelar compra de ' + m.produtoNome + ' de ' + m.fornecedorNome"
+      class="block w-full text-right text-xs text-slate-400 hover:text-red-700"
+    >
+      Cancelar compra
+    </button>
+  }
 </ng-template>
 
 <ng-template #saldoEDocumento let-m>
@@ -230,8 +242,40 @@
         {{ m.quantidade / m.unidadesPorEmbalagem | number }} × {{ m.precoEmbalagem | currency: 'BRL' }}{{ m.unidadesPorEmbalagem > 1 ? ' (' + m.unidadesPorEmbalagem + ' un.)' : '' }}
       </p>
     }
+    @if (m.canceladaEm) {
+      <p class="line-clamp-2 text-xs text-red-700" [title]="m.motivoCancelamento">
+        Cancelada em {{ m.canceladaEm | date: 'dd/MM/yyyy HH:mm' }} por {{ m.canceladaPor }}: {{ m.motivoCancelamento }}
+      </p>
+    }
     @if (m.documento) { <p class="font-medium text-slate-700">{{ m.documento }}</p> }
     @if (m.observacao) { <p class="line-clamp-2 text-slate-500" [title]="m.observacao">{{ m.observacao }}</p> }
     @if (!m.fornecedorNome && !m.documento && !m.observacao) { <span class="text-slate-400">—</span> }
   </td>
 </ng-template>
+
+<!-- Cancelar compra -->
+<dialog #dialogo aria-labelledby="titulo-cancelar" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50">
+  @if (compra(); as m) {
+    <form class="p-5" (submit)="$event.preventDefault(); cancelarCompra()">
+      <h2 id="titulo-cancelar" class="text-lg font-semibold text-slate-900">Cancelar compra</h2>
+      <p class="mt-1 text-sm text-slate-700">
+        <span class="font-medium">{{ m.produtoNome }}</span> · {{ m.fornecedorNome }} ·
+        {{ m.quantidade / m.unidadesPorEmbalagem! | number }} × {{ m.precoEmbalagem | currency: 'BRL' }}
+      </p>
+      <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
+        <li>{{ m.quantidade | number }} {{ m.quantidade === 1 ? 'unidade sai' : 'unidades saem' }} do estoque.</li>
+        <li>A compra sai do relatório de compras, mas continua no histórico, marcada como cancelada.</li>
+        <li>O custo do produto e o preço do fornecedor voltam aos anteriores, se não mudaram depois desta compra.</li>
+      </ul>
+      <label for="motivoCompra" class="mt-4 block text-sm font-medium text-slate-700">Motivo</label>
+      <textarea id="motivoCompra" rows="3" maxlength="500" [value]="motivo()" (input)="digitarMotivo($event)" placeholder="Ex.: quantidade errada, lançada em dobro, devolvida ao fornecedor..." class="campo mt-1"></textarea>
+      @if (erroCancelar(); as e) { <p class="mt-2 text-sm text-red-600" role="alert">{{ e }}</p> }
+      <div class="mt-4 flex gap-2">
+        <button type="button" (click)="fecharCancelamento()" class="flex-1 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Voltar</button>
+        <button type="submit" [disabled]="cancelando()" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-70">
+          {{ cancelando() ? 'Cancelando...' : 'Cancelar compra' }}
+        </button>
+      </div>
+    </form>
+  }
+</dialog>
