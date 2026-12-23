@@ -165,6 +165,11 @@ export class UsuarioForm {
     });
   }
 
+  /** Leva à página do Keycloak. */
+  protected alterarMinhaSenha(): void {
+    this.auth.alterarSenha();
+  }
+
   protected redefinirSenha(): void {
     const u = this.usuario();
     if (!u) return;
@@ -178,7 +183,7 @@ export class UsuarioForm {
       next: () => {
         this.redefinindo.set(false);
         this.formSenha.reset();
-        this.senhaMsg.set({ ok: true, texto: `Senha de ${u.nome} redefinida. Informe a nova senha ao usuário.` });
+        this.senhaMsg.set({ ok: true, texto: `Senha de ${u.nome} redefinida. Informe a senha provisória ao usuário.` });
       },
       error: (e) => {
         this.redefinindo.set(false);

@@ -1,51 +1,60 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import Keycloak from 'keycloak-js';
+import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { LoginRequest, Perfil, TokenResponse, Usuario } from '../models/auth.models';
+import { AlertasService } from '../alertas/alertas.service';
+import { Perfil, Usuario } from '../models/auth.models';
 
-const STORAGE_KEY = 'stockonyou.sessao';
-
-interface Sessao {
-  token: string;
-  expiraEm: string;
-  usuario: Usuario;
-}
+/** Sessão do Keycloak em que o usuário já foi recebido (para saber quando houve um novo login). */
+const CHAVE_SESSAO = 'stockonyou.sid';
+/** Onde o login antigo guardava o token. */
+const CHAVE_ANTIGA = 'stockonyou.sessao';
 
 /**
- * Guarda a sessão (token + usuário) em localStorage e em signals.
- * Faz logout automático quando o token expira, mesmo sem nenhuma requisição.
+ * - ENTRANDO: aguardando o Keycloak ou os dados do usuário.
+ * - SEM_ACESSO: entrou no Keycloak, mas o sistema recusou (inativo ou sem cadastro).
+ * - INDISPONIVEL: o Keycloak ou a API não respondeu.
+ */
+export type EstadoSessao = 'ENTRANDO' | 'PRONTO' | 'SEM_ACESSO' | 'INDISPONIVEL';
+
+/**
+ * Login no Keycloak (OAuth2, Authorization Code com PKCE). O sistema não vê a senha, e o token
+ * fica só na memória da página: ao recarregar, o Keycloak devolve outro sem pedir a senha,
+ * enquanto a sessão dele durar. Perfil e nome vêm da API (/auth/me).
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly router = inject(Router);
+  private readonly alertas = inject(AlertasService);
+  private readonly keycloak = new Keycloak(environment.keycloak);
 
-  private readonly sessao = signal<Sessao | null>(this.lerSessao());
-  private timerExpiracao?: ReturnType<typeof setTimeout>;
+  private readonly _usuario = signal<Usuario | null>(null);
+  private readonly _estado = signal<EstadoSessao>('ENTRANDO');
 
-  readonly usuario = computed(() => this.sessao()?.usuario ?? null);
-  readonly logado = computed(() => this.sessao() !== null);
+  readonly usuario = this._usuario.asReadonly();
+  readonly estado = this._estado.asReadonly();
+  readonly logado = computed(() => this._usuario() !== null && this._estado() === 'PRONTO');
 
-  constructor() {
-    this.agendarExpiracao();
-  }
-
-  get token(): string | null {
-    const s = this.sessao();
-    if (!s) return null;
-    if (this.expirado(s)) {
-      this.encerrarSessao();
-      return null;
+  /** Chamado uma vez, antes da primeira tela. Sem sessão, leva à página de login do Keycloak. */
+  async iniciar(): Promise<void> {
+    localStorage.removeItem(CHAVE_ANTIGA);
+    try {
+      if (!this.voltandoDoLogin()) await this.conferirKeycloak();
+      const entrou = await this.keycloak.init({
+        onLoad: 'login-required',
+        pkceMethod: 'S256',
+        checkLoginIframe: false,
+      });
+      if (!entrou) return; // a página está indo para o login
+      this._usuario.set(await firstValueFrom(this.http.get<Usuario>(`${environment.apiUrl}/auth/me`)));
+      this.registrarSeForNovoLogin();
+      this._estado.set('PRONTO');
+    } catch (erro) {
+      // No 401, o interceptor já marcou SEM_ACESSO
+      if (!(erro instanceof HttpErrorResponse && erro.status === 401)) this._estado.set('INDISPONIVEL');
     }
-    return s.token;
-  }
-
-  /** true se ainda existe um token válido (não expirado). */
-  autenticado(): boolean {
-    return this.token !== null;
   }
 
   temPerfil(...perfis: Perfil[]): boolean {
@@ -53,104 +62,63 @@ export class AuthService {
     return !!p && perfis.includes(p);
   }
 
-  login(dados: LoginRequest): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${environment.apiUrl}/auth/login`, dados).pipe(
-      tap((resp) => {
-        const sessao: Sessao = { token: resp.token, expiraEm: resp.expiraEm, usuario: resp.usuario };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
-        this.sessao.set(sessao);
-        this.agendarExpiracao();
-      }),
-    );
-  }
-
-  /** Atualiza o usuário guardado na sessão (ex.: depois de editar o próprio cadastro). */
-  atualizarUsuarioLocal(usuario: Usuario): void {
-    const s = this.sessao();
-    if (!s || s.usuario.id !== usuario.id) return;
-    const nova = { ...s, usuario };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nova));
-    this.sessao.set(nova);
-  }
-
-  /** PATCH /api/auth/senha: troca a senha do usuário logado (204 sem corpo). */
-  alterarSenha(senhaAtual: string, novaSenha: string): Observable<void> {
-    return this.http.patch<void>(`${environment.apiUrl}/auth/senha`, { senhaAtual, novaSenha });
-  }
-
-  /** "Esqueci minha senha": o backend responde 202 exista ou não o e-mail. */
-  esqueciSenha(email: string): Observable<void> {
-    return this.http.post<void>(`${environment.apiUrl}/auth/esqueci-senha`, { email });
-  }
-
-  validarTokenRedefinicao(token: string): Observable<{ valido: boolean }> {
-    return this.http.get<{ valido: boolean }>(`${environment.apiUrl}/auth/redefinir-senha/validar`, {
-      params: { token },
-    });
-  }
-
-  redefinirSenhaComToken(token: string, novaSenha: string): Observable<void> {
-    return this.http.post<void>(`${environment.apiUrl}/auth/redefinir-senha`, { token, novaSenha });
-  }
-
-  /** Logout pelo usuário. */
-  logout(): void {
-    this.encerrarSessao();
-    this.router.navigate(['/login']);
-  }
-
-  /** Sessão expirou ou o backend recusou o token (401): volta ao login avisando. */
-  sessaoExpirada(): void {
-    this.encerrarSessao();
-    this.router.navigate(['/login'], {
-      queryParams: { expirou: 1 },
-    });
-  }
-
-  /** Encerra a sessão deste navegador sem navegar (ex.: depois de redefinir a senha pelo link). */
-  encerrarSessaoLocal(): void {
-    this.encerrarSessao();
-  }
-
-  private encerrarSessao(): void {
-    clearTimeout(this.timerExpiracao);
-    localStorage.removeItem(STORAGE_KEY);
-    this.sessao.set(null);
-  }
-
-  private agendarExpiracao(): void {
-    clearTimeout(this.timerExpiracao);
-    const s = this.sessao();
-    if (!s) return;
-    const restante = new Date(s.expiraEm).getTime() - Date.now();
-    if (restante <= 0) {
-      this.encerrarSessao();
-      return;
-    }
-    // setTimeout aceita no máximo ~24,8 dias; o token dura horas, mas limitamos por segurança.
-    this.timerExpiracao = setTimeout(
-      () => this.sessaoExpirada(),
-      Math.min(restante, 2_147_483_647),
-    );
-  }
-
-  private expirado(s: Sessao): boolean {
-    return new Date(s.expiraEm).getTime() <= Date.now();
-  }
-
-  private lerSessao(): Sessao | null {
+  /** Token para a API, renovado se estiver para vencer. Com a sessão encerrada, volta ao login. */
+  async token(): Promise<string> {
     try {
-      const bruto = localStorage.getItem(STORAGE_KEY);
-      if (!bruto) return null;
-      const s = JSON.parse(bruto) as Sessao;
-      if (!s?.token || !s.expiraEm || this.expirado(s)) {
-        localStorage.removeItem(STORAGE_KEY);
-        return null;
+      await this.keycloak.updateToken(30);
+    } catch (erro) {
+      if (!this.keycloak.authenticated) {
+        await this.keycloak.login();
+        return new Promise<string>(() => {}); // a página está indo para o login
       }
-      return s;
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-      return null;
+      // O Keycloak não respondeu: o token atual ainda serve até vencer
+      if (this.keycloak.isTokenExpired()) throw erro;
     }
+    return this.keycloak.token!;
+  }
+
+  /** Atualiza o usuário mostrado (ex.: depois de editar o próprio cadastro). */
+  atualizarUsuarioLocal(usuario: Usuario): void {
+    if (this.usuario()?.id === usuario.id) this._usuario.set(usuario);
+  }
+
+  /** A troca é feita na página do Keycloak, que volta para o início. */
+  alterarSenha(): void {
+    void this.keycloak.login({
+      action: 'UPDATE_PASSWORD',
+      redirectUri: `${location.origin}/inicio`,
+    });
+  }
+
+  /** Sai do sistema e do Keycloak. */
+  logout(): void {
+    void this.keycloak.logout({ redirectUri: `${location.origin}/` });
+  }
+
+  /** A API recusou um token válido: usuário inativado ou sem cadastro no sistema. */
+  acessoRecusado(): void {
+    this._estado.set('SEM_ACESSO');
+  }
+
+  tentarNovamente(): void {
+    location.assign(location.pathname + location.search);
+  }
+
+  private voltandoDoLogin(): boolean {
+    return /[#&](code|error)=/.test(location.hash);
+  }
+
+  /** Evita mandar o navegador para um endereço fora do ar; só importa se houve resposta. */
+  private async conferirKeycloak(): Promise<void> {
+    const { url, realm } = environment.keycloak;
+    await fetch(`${url}/realms/${realm}`, { mode: 'no-cors', signal: AbortSignal.timeout(8000) });
+  }
+
+  /** Recarregar a página ou abrir outra aba mantém a sessão, e não conta como login. */
+  private registrarSeForNovoLogin(): void {
+    const sid = this.keycloak.idTokenParsed?.['sid'] as string | undefined;
+    if (!sid || localStorage.getItem(CHAVE_SESSAO) === sid) return;
+    localStorage.setItem(CHAVE_SESSAO, sid);
+    this.alertas.registrarLogin();
   }
 }

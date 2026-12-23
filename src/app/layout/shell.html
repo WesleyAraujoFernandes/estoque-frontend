@@ -116,7 +116,7 @@
               @if (recebeAvisos()) {
                 <a role="menuitem" routerLink="/conta/avisos" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Avisos de estoque baixo</a>
               }
-              <a role="menuitem" routerLink="/conta/senha" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Alterar senha</a>
+              <button role="menuitem" type="button" (click)="alterarSenha()" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Alterar senha</button>
               <button role="menuitem" type="button" (click)="sair()" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                 Sair
               </button>

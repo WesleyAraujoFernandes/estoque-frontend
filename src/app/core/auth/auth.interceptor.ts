@@ -1,42 +1,27 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from './auth.service';
 
-const ROTAS_PUBLICAS = [
-  '/auth/login',
-  '/auth/esqueci-senha',
-  '/auth/redefinir-senha',
-  '/avisos-estoque/confirmar-link',
-];
+/** Rotas da API que dispensam login. */
+const ROTAS_PUBLICAS = ['/avisos-estoque/confirmar-link'];
 
 /**
- * - Envia "Authorization: Bearer <token>" nas chamadas à API (exceto as rotas públicas).
- * - Se a API responder 401 (token expirado/inválido ou usuário desativado), encerra a sessão
- *   e volta para o login com aviso de sessão expirada.
+ * - Envia "Authorization: Bearer <token>" só nas chamadas à API, renovando o token se preciso.
+ * - Um 401 com token recém-conferido significa que o sistema recusou o usuário.
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const ehApi = req.url.startsWith(`${environment.apiUrl}/`);
+  const ehPublica = ROTAS_PUBLICAS.some((r) => req.url.startsWith(`${environment.apiUrl}${r}`));
+  if (!ehApi || ehPublica) return next(req);
+
   const auth = inject(AuthService);
-
-  const ehApi = req.url.startsWith(environment.apiUrl);
-  // Rotas públicas: não levam token e um 401 nelas não significa sessão expirada.
-  const ehLogin = ROTAS_PUBLICAS.some((r) => req.url.startsWith(`${environment.apiUrl}${r}`));
-
-  let requisicao = req;
-  if (ehApi && !ehLogin) {
-    const token = auth.token;
-    if (token) {
-      requisicao = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
-    }
-  }
-
-  return next(requisicao).pipe(
+  return from(auth.token()).pipe(
+    switchMap((token) => next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }))),
     catchError((erro: unknown) => {
-      if (ehApi && !ehLogin && erro instanceof HttpErrorResponse && erro.status === 401) {
-        auth.sessaoExpirada();
-      }
+      if (erro instanceof HttpErrorResponse && erro.status === 401) auth.acessoRecusado();
       return throwError(() => erro);
     }),
   );

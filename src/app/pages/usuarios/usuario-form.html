@@ -28,9 +28,9 @@
 
         @if (!edicao()) {
           <div>
-            <label for="senha" class="block text-sm font-medium text-slate-700">Senha inicial</label>
+            <label for="senha" class="block text-sm font-medium text-slate-700">Senha provisória</label>
             <input id="senha" type="password" formControlName="senha" autocomplete="new-password" class="campo mt-1" [class.campo-erro]="msg('senha')" />
-            @if (msg('senha'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> } @else { <p class="mt-1 text-xs text-slate-500">Mínimo de 8 caracteres.</p> }
+            @if (msg('senha'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> } @else { <p class="mt-1 text-xs text-slate-500">Mínimo de 8 caracteres. A pessoa cria a própria no primeiro acesso.</p> }
           </div>
           <div>
             <label for="confirmacao" class="block text-sm font-medium text-slate-700">Confirmar senha</label>
@@ -91,10 +91,10 @@
         @if (ehVoceMesmo()) {
           <p class="mt-1 text-sm text-slate-500">
             Para trocar a sua própria senha, use
-            <a routerLink="/conta/senha" class="font-medium text-emerald-700 hover:text-emerald-900">Alterar senha</a>.
+            <button type="button" (click)="alterarMinhaSenha()" class="font-medium text-emerald-700 hover:text-emerald-900">Alterar senha</button>.
           </p>
         } @else {
-          <p class="mt-1 text-sm text-slate-500">Defina uma nova senha para {{ u.nome }} (por exemplo, se esqueceu a atual).</p>
+          <p class="mt-1 text-sm text-slate-500">Defina uma senha provisória para {{ u.nome }} (por exemplo, se esqueceu a atual). No próximo acesso, a pessoa cria a própria.</p>
           @if (senhaMsg(); as s) {
             <div class="mt-4 rounded-md border px-4 py-3 text-sm" [class]="s.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'">
               {{ s.texto }}

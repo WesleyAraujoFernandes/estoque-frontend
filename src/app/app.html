@@ -1,0 +1,31 @@
+@switch (auth.estado()) {
+  @case ('SEM_ACESSO') {
+    <main class="grid min-h-screen place-items-center bg-slate-50 px-4">
+      <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm" role="alert">
+        <h1 class="text-xl font-semibold text-slate-900">Sem acesso ao StockOnYou</h1>
+        <p class="mt-2 text-sm text-slate-600">
+          Seu usuário está inativo ou não tem cadastro no sistema. Fale com um administrador.
+        </p>
+        <button type="button" (click)="auth.logout()" class="mt-6 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+          Entrar com outro usuário
+        </button>
+      </div>
+    </main>
+  }
+  @case ('INDISPONIVEL') {
+    <main class="grid min-h-screen place-items-center bg-slate-50 px-4">
+      <div class="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm" role="alert">
+        <h1 class="text-xl font-semibold text-slate-900">Não foi possível entrar</h1>
+        <p class="mt-2 text-sm text-slate-600">
+          O serviço de login ou o servidor não respondeu. Verifique se estão no ar e tente de novo.
+        </p>
+        <button type="button" (click)="auth.tentarNovamente()" class="mt-6 rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+          Tentar novamente
+        </button>
+      </div>
+    </main>
+  }
+  @default {
+    <router-outlet />
+  }
+}

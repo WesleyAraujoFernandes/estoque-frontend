@@ -78,7 +78,7 @@ export class AlertasService {
   /** Só em memória: recarregar a página não conta como login. */
   private acabouDeEntrar = false;
 
-  /** Chamado pela tela de login. */
+  /** Chamado pelo AuthService quando começa uma nova sessão. */
   registrarLogin(): void {
     this.acabouDeEntrar = true;
   }
