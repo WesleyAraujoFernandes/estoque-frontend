@@ -113,6 +113,11 @@ export class Shell {
     });
   }
 
+  protected alterarSenha(): void {
+    this.menuAberto.set(false);
+    this.auth.alterarSenha();
+  }
+
   protected sair(): void {
     this.menuAberto.set(false);
     this.auth.logout();

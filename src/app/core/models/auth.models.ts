@@ -9,19 +9,6 @@ export interface Usuario {
   criadoEm: string;
 }
 
-export interface LoginRequest {
-  email: string;
-  senha: string;
-}
-
-/** Resposta de POST /api/auth/login. */
-export interface TokenResponse {
-  token: string;
-  tipo: string;
-  expiraEm: string; // ISO-8601 (Instant)
-  usuario: Usuario;
-}
-
 /** Formato de erro do backend (application/problem+json). */
 export interface ProblemDetail {
   title?: string;
