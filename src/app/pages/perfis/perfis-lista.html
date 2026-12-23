@@ -1,0 +1,61 @@
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p class="text-sm text-slate-500">Cadastros</p>
+    <h1 class="text-2xl font-semibold text-slate-900">Perfis de acesso</h1>
+    <p class="mt-1 text-sm text-slate-500">O que cada perfil vê no menu e o que pode fazer em cada módulo.</p>
+  </div>
+  <a
+    routerLink="novo"
+    class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+  >
+    <span class="text-lg leading-none">+</span> Novo perfil
+  </a>
+</div>
+
+@if (aviso(); as msg) {
+  <div class="mt-6 flex items-start justify-between gap-4 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
+    <span>{{ msg }}</span>
+    <button type="button" class="text-emerald-700 hover:text-emerald-900" (click)="aviso.set(null)" aria-label="Fechar">✕</button>
+  </div>
+}
+@if (erro(); as msg) {
+  <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ msg }}</div>
+}
+
+<div class="mt-6 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <tr>
+          <th class="px-4 py-3">Perfil</th>
+          <th class="px-4 py-3">Acesso</th>
+          <th class="px-4 py-3">Usuários</th>
+          <th class="px-4 py-3"><span class="sr-only">Ações</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        @if (carregando()) {
+          @for (i of [1, 2, 3]; track i) {
+            <tr>
+              <td colspan="4" class="px-4 py-4"><div class="h-5 animate-pulse rounded bg-slate-100"></div></td>
+            </tr>
+          }
+        } @else {
+          @for (p of perfis(); track p.id) {
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                <p class="font-medium text-slate-900">{{ p.nome }}</p>
+                @if (p.descricao) { <p class="text-slate-500">{{ p.descricao }}</p> }
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap text-slate-600">{{ acesso(p) }}</td>
+              <td class="px-4 py-3 text-slate-600">{{ p.usuarios }}</td>
+              <td class="px-4 py-3 text-right">
+                <a [routerLink]="[p.id]" [attr.aria-label]="(p.admin ? 'Ver ' : 'Editar ') + p.nome" class="font-medium text-emerald-700 hover:text-emerald-900">{{ p.admin ? 'Ver' : 'Editar' }}</a>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

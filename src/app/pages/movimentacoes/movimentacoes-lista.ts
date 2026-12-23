@@ -17,6 +17,7 @@ import {
 } from '../../core/movimentacoes/movimentacoes.service';
 import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
+import { Pode } from '../../core/auth/pode.directive';
 
 const TAMANHO_PAGINA = 20;
 /** Limite de movimentações mostradas ao abrir um grupo. */
@@ -31,7 +32,7 @@ interface Detalhe {
 /** Histórico de movimentações, somadas por dia, produto e tipo (/estoque/movimentacoes?produtoId=...). */
 @Component({
   selector: 'app-movimentacoes-lista',
-  imports: [RouterLink, DatePipe, DecimalPipe, CurrencyPipe, NgTemplateOutlet, SeletorProduto],
+  imports: [RouterLink, DatePipe, DecimalPipe, CurrencyPipe, NgTemplateOutlet, SeletorProduto, Pode],
   templateUrl: './movimentacoes-lista.html',
 })
 export class MovimentacoesLista {
@@ -70,7 +71,7 @@ export class MovimentacoesLista {
   );
 
   // Cancelamento de compra
-  protected readonly podeCancelar = inject(AuthService).temPerfil('ADMIN', 'GERENTE');
+  protected readonly podeCancelar = inject(AuthService).pode('MOVIMENTACOES_EXCLUIR');
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   protected readonly compra = signal<Movimentacao | null>(null);
   protected readonly motivo = signal('');

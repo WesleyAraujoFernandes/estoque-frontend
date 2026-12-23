@@ -1,6 +1,17 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
-import { authGuard, perfilGuard } from './core/auth/auth.guards';
+import { AuthService } from './core/auth/auth.service';
+import { adminGuard, authGuard, podeGuard } from './core/auth/auth.guards';
+import { Modulo } from './core/models/auth.models';
+
+const RELATORIOS: { aba: string; titulo: string; modulo: Modulo }[] = [
+  { aba: 'vendas', titulo: 'Vendas', modulo: 'RELATORIO_VENDAS' },
+  { aba: 'produtos', titulo: 'Mais vendidos', modulo: 'RELATORIO_PRODUTOS' },
+  { aba: 'estoque', titulo: 'Posição do estoque', modulo: 'RELATORIO_ESTOQUE' },
+  { aba: 'compras', titulo: 'Compras', modulo: 'RELATORIO_COMPRAS' },
+  { aba: 'cancelamentos', titulo: 'Cancelamentos e ajustes', modulo: 'RELATORIO_CANCELAMENTOS' },
+];
 
 export const routes: Routes = [
   {
@@ -21,13 +32,13 @@ export const routes: Routes = [
       },
       {
         path: 'conta/avisos',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        canActivate: [podeGuard('ALERTAS_CONSULTAR')],
         title: 'Avisos de estoque baixo · StockOnYou',
         loadComponent: () => import('./pages/avisos/avisos-config').then((m) => m.AvisosConfig),
       },
       {
         path: 'cadastros/usuarios',
-        canActivate: [perfilGuard('ADMIN')],
+        canActivate: [adminGuard],
         children: [
           {
             path: '',
@@ -47,14 +58,35 @@ export const routes: Routes = [
         ],
       },
       {
-        // Venda de balcão: qualquer perfil.
+        path: 'cadastros/perfis',
+        canActivate: [adminGuard],
+        children: [
+          {
+            path: '',
+            title: 'Perfis de acesso · StockOnYou',
+            loadComponent: () => import('./pages/perfis/perfis-lista').then((m) => m.PerfisLista),
+          },
+          {
+            path: 'novo',
+            title: 'Novo perfil de acesso · StockOnYou',
+            loadComponent: () => import('./pages/perfis/perfil-form').then((m) => m.PerfilForm),
+          },
+          {
+            path: ':id',
+            title: 'Perfil de acesso · StockOnYou',
+            loadComponent: () => import('./pages/perfis/perfil-form').then((m) => m.PerfilForm),
+          },
+        ],
+      },
+      {
         path: 'balcao',
+        canActivate: [podeGuard('COMANDAS_INCLUIR')],
         title: 'Venda de balcão · StockOnYou',
         loadComponent: () => import('./pages/balcao/balcao').then((m) => m.Balcao),
       },
       {
-        // Atendimento: qualquer perfil abre, lança, fecha e cancela.
         path: 'comandas',
+        canActivate: [podeGuard('COMANDAS_CONSULTAR')],
         children: [
           {
             path: '',
@@ -69,8 +101,8 @@ export const routes: Routes = [
         ],
       },
       {
-        // Consultar e registrar: qualquer perfil.
         path: 'estoque/movimentacoes',
+        canActivate: [podeGuard('MOVIMENTACOES_CONSULTAR')],
         children: [
           {
             path: '',
@@ -80,6 +112,7 @@ export const routes: Routes = [
           },
           {
             path: 'nova',
+            canActivate: [podeGuard('MOVIMENTACOES_INCLUIR')],
             title: 'Nova movimentação · StockOnYou',
             loadComponent: () =>
               import('./pages/movimentacoes/movimentacao-form').then((m) => m.MovimentacaoForm),
@@ -88,13 +121,13 @@ export const routes: Routes = [
       },
       {
         path: 'estoque/alertas',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        canActivate: [podeGuard('ALERTAS_CONSULTAR')],
         title: 'Alertas de estoque · StockOnYou',
         loadComponent: () => import('./pages/alertas/alertas-lista').then((m) => m.AlertasLista),
       },
       {
-        // Consulta: qualquer perfil. Cadastro e edição: ADMIN e GERENTE.
         path: 'cadastros/produtos',
+        canActivate: [podeGuard('PRODUTOS_CONSULTAR')],
         children: [
           {
             path: '',
@@ -103,13 +136,13 @@ export const routes: Routes = [
           },
           {
             path: 'novo',
-            canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+            canActivate: [podeGuard('PRODUTOS_INCLUIR')],
             title: 'Novo produto · StockOnYou',
             loadComponent: () => import('./pages/produtos/produto-form').then((m) => m.ProdutoForm),
           },
           {
             path: ':id',
-            canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+            canActivate: [podeGuard('PRODUTOS_ALTERAR', 'PRODUTOS_EXCLUIR')],
             title: 'Editar produto · StockOnYou',
             loadComponent: () => import('./pages/produtos/produto-form').then((m) => m.ProdutoForm),
           },
@@ -117,19 +150,19 @@ export const routes: Routes = [
       },
       {
         path: 'relatorios',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
         children: [
-          { path: '', pathMatch: 'full', redirectTo: 'vendas' },
-          ...(
-            [
-              ['vendas', 'Vendas'],
-              ['produtos', 'Mais vendidos'],
-              ['estoque', 'Posição do estoque'],
-              ['compras', 'Compras'],
-              ['cancelamentos', 'Cancelamentos e ajustes'],
-            ] as const
-          ).map(([aba, titulo]) => ({
+          {
+            // O primeiro que o perfil pode ver
+            path: '',
+            pathMatch: 'full',
+            redirectTo: () => {
+              const auth = inject(AuthService);
+              return `/relatorios/${(RELATORIOS.find((x) => auth.pode(`${x.modulo}_CONSULTAR`)) ?? RELATORIOS[0]).aba}`;
+            },
+          },
+          ...RELATORIOS.map(({ aba, titulo, modulo }) => ({
             path: aba,
+            canActivate: [podeGuard(`${modulo}_CONSULTAR`)],
             title: `${titulo} · Relatórios · StockOnYou`,
             data: { aba },
             loadComponent: () => import('./pages/relatorios/relatorios').then((m) => m.Relatorios),
@@ -138,7 +171,7 @@ export const routes: Routes = [
       },
       {
         path: 'cadastros/garcons',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        canActivate: [podeGuard('GARCONS_CONSULTAR')],
         children: [
           {
             path: '',
@@ -147,6 +180,7 @@ export const routes: Routes = [
           },
           {
             path: 'novo',
+            canActivate: [podeGuard('GARCONS_INCLUIR')],
             title: 'Novo garçom · StockOnYou',
             loadComponent: () => import('./pages/garcons/garcom-form').then((m) => m.GarcomForm),
           },
@@ -159,7 +193,7 @@ export const routes: Routes = [
       },
       {
         path: 'cadastros/fornecedores',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        canActivate: [podeGuard('FORNECEDORES_CONSULTAR')],
         children: [
           {
             path: '',
@@ -169,11 +203,13 @@ export const routes: Routes = [
           },
           {
             path: 'novo',
+            canActivate: [podeGuard('FORNECEDORES_INCLUIR')],
             title: 'Novo fornecedor · StockOnYou',
             loadComponent: () => import('./pages/fornecedores/fornecedor-form').then((m) => m.FornecedorForm),
           },
           {
             path: ':id',
+            canActivate: [podeGuard('FORNECEDORES_ALTERAR', 'FORNECEDORES_EXCLUIR')],
             title: 'Editar fornecedor · StockOnYou',
             loadComponent: () => import('./pages/fornecedores/fornecedor-form').then((m) => m.FornecedorForm),
           },
@@ -181,7 +217,7 @@ export const routes: Routes = [
       },
       {
         path: 'cadastros/tipos-produto',
-        canActivate: [perfilGuard('ADMIN', 'GERENTE')],
+        canActivate: [podeGuard('CATEGORIAS_CONSULTAR')],
         children: [
           {
             path: '',
@@ -191,12 +227,14 @@ export const routes: Routes = [
           },
           {
             path: 'novo',
+            canActivate: [podeGuard('CATEGORIAS_INCLUIR')],
             title: 'Novo tipo de produto · StockOnYou',
             loadComponent: () =>
               import('./pages/tipos-produto/tipo-produto-form').then((m) => m.TipoProdutoForm),
           },
           {
             path: ':id',
+            canActivate: [podeGuard('CATEGORIAS_ALTERAR', 'CATEGORIAS_EXCLUIR')],
             title: 'Editar tipo de produto · StockOnYou',
             loadComponent: () =>
               import('./pages/tipos-produto/tipo-produto-form').then((m) => m.TipoProdutoForm),

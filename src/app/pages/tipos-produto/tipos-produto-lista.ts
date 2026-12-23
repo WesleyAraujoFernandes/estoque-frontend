@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 
 import { mensagemDeErro } from '../../core/http-erro';
 import { TipoProduto, TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 @Component({
   selector: 'app-tipos-produto-lista',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, Pode],
   templateUrl: './tipos-produto-lista.html',
 })
 export class TiposProdutoLista {

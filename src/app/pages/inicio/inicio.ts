@@ -10,6 +10,7 @@ import { mensagemDeErro } from '../../core/http-erro';
 import { DashboardResumo } from '../../core/models/dashboard.models';
 import { Produto, ProdutosService, maisBarato } from '../../core/produtos/produtos.service';
 import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from '../comandas/fechamento-comanda';
+import { Pode } from '../../core/auth/pode.directive';
 
 /** De quanto em quanto tempo a lista de comandas abertas se atualiza sozinha. */
 const ATUALIZAR_COMANDAS_MS = 30_000;
@@ -20,18 +21,23 @@ const ATUALIZAR_COMANDAS_MS = 30_000;
  */
 @Component({
   selector: 'app-inicio',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, PainelPagamento],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, PainelPagamento, Pode],
   templateUrl: './inicio.html',
 })
 export class Inicio {
   private readonly http = inject(HttpClient);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly comandasService = inject(ComandasService);
   private readonly produtosService = inject(ProdutosService);
 
   protected readonly resumo = signal<DashboardResumo | null>(null);
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
+  /** Tentou abrir uma tela que o perfil não permite (ver auth.guards). */
+  protected readonly semAcesso = signal(!!history.state?.semAcesso);
+  protected readonly vePainel = computed(() => this.auth.pode('PRODUTOS_CONSULTAR'));
+  protected readonly veComandas = computed(() => this.auth.pode('COMANDAS_CONSULTAR'));
+  protected readonly semModulos = computed(() => !this.auth.usuario()?.permissoes.length);
 
   protected readonly primeiroNome = computed(() => this.auth.usuario()?.nome.split(' ')[0] ?? '');
   protected readonly saudacao = computed(() => {
@@ -61,6 +67,7 @@ export class Inicio {
   private aberto = false;
 
   constructor() {
+    if (history.state?.semAcesso) history.replaceState({ ...history.state, semAcesso: null }, '');
     this.carregar();
     const timer = setInterval(() => {
       if (!this.aberto && document.visibilityState === 'visible') this.carregarComandas();
@@ -69,6 +76,11 @@ export class Inicio {
   }
 
   protected carregar(): void {
+    this.carregarComandas();
+    if (!this.vePainel()) {
+      this.carregando.set(false);
+      return;
+    }
     this.carregando.set(true);
     this.erro.set(null);
     this.http.get<DashboardResumo>(`${environment.apiUrl}/dashboard/resumo`).subscribe({
@@ -81,12 +93,12 @@ export class Inicio {
         this.carregando.set(false);
       },
     });
-    this.carregarComandas();
     // Falha aqui não deve esconder o resto do início: só não mostra a lista.
     this.produtosService.reposicao().subscribe({ next: (lista) => this.reposicao.set(lista), error: () => {} });
   }
 
   private carregarComandas(): void {
+    if (!this.veComandas()) return;
     this.comandasService.abertas().subscribe({
       next: (lista) => {
         this.comandas.set(lista);

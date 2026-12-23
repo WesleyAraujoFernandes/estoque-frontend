@@ -23,7 +23,7 @@ export class ProdutosLista {
   private readonly tiposService = inject(TiposProdutoService);
 
   /** Só ADMIN e GERENTE cadastram e editam; os demais apenas consultam. */
-  protected readonly podeEditar = inject(AuthService).temPerfil('ADMIN', 'GERENTE');
+  protected readonly auth = inject(AuthService);
 
   protected readonly pagina = signal<Pagina<Produto> | null>(null);
   protected readonly tipos = signal<TipoProduto[]>([]);

@@ -36,7 +36,7 @@
       </p>
       @if (c.observacao) { <p class="mt-1 text-sm text-slate-500">{{ c.observacao }}</p> }
     </div>
-    @if (c.status === 'ABERTA' && !editando()) {
+    @if (c.status === 'ABERTA' && podeAlterar() && !editando()) {
       <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
         Editar número, mesa, cliente ou garçom
       </button>
@@ -90,7 +90,7 @@
   <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
     <!-- ================= Coluna principal: itens ================= -->
     <div class="min-w-0">
-      @if (c.status === 'ABERTA') {
+      @if (c.status === 'ABERTA' && podeAlterar()) {
         <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" [formGroup]="formItem" (ngSubmit)="lancar()" novalidate>
           <div class="grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
             <div>
@@ -144,7 +144,7 @@
       }
 
       <!-- Itens -->
-      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" [class.mt-4]="c.status === 'ABERTA'">
+      <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" [class.mt-4]="c.status === 'ABERTA' && podeAlterar()">
         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h2 class="text-sm font-semibold text-slate-900">Itens</h2>
           <span class="text-xs text-slate-500">{{ quantidadeItens() }} {{ quantidadeItens() === 1 ? 'unidade' : 'unidades' }}</span>
@@ -152,7 +152,7 @@
         <ul class="divide-y divide-slate-100">
           @for (i of itensAtivos(); track i.id) {
             <li class="flex items-start gap-3 px-4 py-3 text-sm">
-              @if (c.status === 'ABERTA') {
+              @if (c.status === 'ABERTA' && podeAlterar()) {
                 <!-- Quantidade com + e − -->
                 <div class="flex shrink-0 items-center rounded-md border border-slate-300" [class.opacity-60]="alterandoItem() === i.id">
                   <button
@@ -188,7 +188,7 @@
               </div>
               <div class="shrink-0 text-right">
                 <p class="font-semibold text-slate-900">{{ i.total | currency: 'BRL' }}</p>
-                @if (c.status === 'ABERTA') {
+                @if (c.status === 'ABERTA' && podeAlterar()) {
                   @if (confirmandoCancelarItem() === i.id) {
                     <span class="mt-1 inline-flex gap-2 text-xs">
                       <button type="button" (click)="cancelarItem(i)" [disabled]="cancelandoItem()" class="font-semibold text-red-700 hover:text-red-900">Cancelar item</button>
@@ -202,7 +202,7 @@
             </li>
           } @empty {
             <li class="px-4 py-10 text-center text-sm text-slate-500">
-              {{ c.status === 'ABERTA' ? 'Nenhum item lançado. Busque um produto acima.' : 'Sem itens.' }}
+              {{ c.status === 'ABERTA' && podeAlterar() ? 'Nenhum item lançado. Busque um produto acima.' : 'Sem itens.' }}
             </li>
           }
         </ul>
@@ -272,8 +272,8 @@
           </div>
         }
 
-        <!-- Cancelar venda já fechada (ADMIN e GERENTE): devolve os itens ao estoque -->
-        @if (c.status === 'FECHADA' && podeEstornar) {
+        <!-- Cancelar venda já fechada (quem pode estornar): devolve os itens ao estoque -->
+        @if (c.status === 'FECHADA' && podeEstornar()) {
           @if (painel() === 'cancelar') {
             <div class="mt-4 rounded-xl border border-red-200 bg-white p-5 shadow-sm">
               <h2 class="text-base font-semibold text-slate-900">Cancelar venda · {{ rotulo(c) }}</h2>
@@ -311,6 +311,7 @@
         <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <p class="text-sm text-slate-500">Subtotal</p>
           <p class="text-3xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
+          @if (podeAlterar()) {
           <button
             type="button"
             (click)="abrirFechamento()"
@@ -319,9 +320,12 @@
           >
             Fechar conta
           </button>
+          }
+          @if (podeCancelar()) {
           <button type="button" (click)="painel.set('cancelar'); erroCancelar.set(null)" class="mt-2 w-full rounded-md px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-red-700">
             Cancelar comanda
           </button>
+          }
         </div>
       } @else if (painel() === 'fechar') {
         <!-- Fechamento -->

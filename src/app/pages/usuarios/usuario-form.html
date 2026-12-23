@@ -42,18 +42,23 @@
         <fieldset class="sm:col-span-2">
           <legend class="text-sm font-medium text-slate-700">Perfil de acesso</legend>
           <div class="mt-2 grid gap-3 sm:grid-cols-3">
-            @for (p of perfis; track p) {
+            @for (p of perfis(); track p.id) {
               <label
                 class="flex cursor-pointer flex-col rounded-lg border border-slate-200 p-3 hover:border-slate-300 text-sm has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60"
               >
                 <span class="flex items-center gap-2 font-medium text-slate-900">
-                  <input type="radio" formControlName="perfil" [value]="p" class="accent-emerald-600" />
-                  {{ rotuloPerfil[p] }}
+                  <input type="radio" formControlName="perfilId" [value]="p.id" class="accent-emerald-600" />
+                  {{ p.nome }}
                 </span>
-                <span class="mt-1 text-xs text-slate-500">{{ descricaoPerfil[p] }}</span>
+                <span class="mt-1 text-xs text-slate-500">{{ p.descricao }}</span>
               </label>
             }
           </div>
+          @if (msg('perfilId'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+          <p class="mt-2 text-xs text-slate-500">
+            O que cada perfil pode fazer é definido em
+            <a routerLink="/cadastros/perfis" class="font-medium text-emerald-700 hover:text-emerald-900">Perfis de acesso</a>.
+          </p>
         </fieldset>
 
         @if (edicao()) {

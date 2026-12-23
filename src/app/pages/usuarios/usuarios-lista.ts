@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
-import { PERFIS, Perfil, ROTULO_PERFIL, Usuario } from '../../core/models/auth.models';
+import { Usuario } from '../../core/models/auth.models';
 import { UsuariosService } from '../../core/usuarios/usuarios.service';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
@@ -18,10 +18,9 @@ export class UsuariosLista {
   private readonly service = inject(UsuariosService);
   protected readonly idLogado = inject(AuthService).usuario()?.id;
 
-  protected readonly perfis = PERFIS;
-  protected readonly rotuloPerfil = ROTULO_PERFIL;
-
   protected readonly usuarios = signal<Usuario[]>([]);
+  /** Perfis em uso, para o filtro. */
+  protected readonly perfis = computed(() => [...new Set(this.usuarios().map((u) => u.perfil))].sort());
   protected readonly carregando = signal(true);
   protected readonly erro = signal<string | null>(null);
   /** Mensagem vinda do formulário depois de salvar (history.state). */
@@ -29,7 +28,7 @@ export class UsuariosLista {
 
   protected readonly busca = signal('');
   protected readonly filtroStatus = signal<FiltroStatus>('todos');
-  protected readonly filtroPerfil = signal<Perfil | ''>('');
+  protected readonly filtroPerfil = signal('');
 
   protected readonly filtrados = computed(() => {
     const termo = normalizar(this.busca());

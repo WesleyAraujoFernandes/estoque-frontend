@@ -9,7 +9,11 @@
   @if (carregando()) {
     <div class="mt-6 h-96 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
   } @else if (!edicao() || garcom()) {
+    @if (somenteLeitura()) {
+      <p class="mt-6 rounded-md border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600" role="status">Seu perfil permite ver estes dados, mas não alterá-los.</p>
+    }
     <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <fieldset class="contents" [disabled]="somenteLeitura()">
       <div class="grid gap-5 p-6 sm:grid-cols-2">
         <div class="sm:col-span-2">
           <label for="nome" class="block text-sm font-medium text-slate-700">Nome</label>
@@ -92,10 +96,13 @@
 
       <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
         <a routerLink="/cadastros/garcons" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
-        <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+        @if (!somenteLeitura()) {
+          <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
           {{ salvando() ? 'Salvando...' : edicao() ? 'Salvar alterações' : 'Cadastrar garçom' }}
         </button>
+        }
       </div>
+      </fieldset>
     </form>
 
     @if (garcom(); as g) {
@@ -114,6 +121,7 @@
           </p>
         </div>
         <button
+          *pode="'GARCONS_EXCLUIR'"
           type="button"
           (click)="alternarStatus(g)"
           [disabled]="alterandoStatus()"

@@ -96,7 +96,7 @@ export interface ExtratoGarcom {
   descontos: Desconto[];
 }
 
-/** /api/garcons (só ADMIN e GERENTE). */
+/** /api/garcons. */
 @Injectable({ providedIn: 'root' })
 export class GarconsService {
   private readonly http = inject(HttpClient);

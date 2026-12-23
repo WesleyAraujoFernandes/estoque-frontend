@@ -6,15 +6,15 @@ import { filter } from 'rxjs';
 
 import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
-import { ROTULO_PERFIL } from '../core/models/auth.models';
 import { AlertasLogin } from './alertas-login';
 import { MENU } from './menu';
+import { Pode } from '../core/auth/pode.directive';
 
 /** Moldura das telas autenticadas: menu lateral + barra superior com o menu do usuário. */
 @Component({
   selector: 'app-shell',
-  host: { '(document:click)': 'fecharMenuSeForaDele($event)' },
-  imports: [AlertasLogin, DatePipe, RouterOutlet, RouterLink, RouterLinkActive],
+  host: { '(document:click)': 'fecharMenuSeForaDele($event)', '(document:visibilitychange)': 'aoVoltarParaAba()' },
+  imports: [AlertasLogin, DatePipe, RouterOutlet, RouterLink, RouterLinkActive, Pode],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -29,8 +29,8 @@ export class Shell {
   private readonly alerta = inject(AlertaReposicaoService);
   /** Produtos ativos no estoque mínimo ou abaixo (indicador do menu). */
   protected readonly aRepor = this.alerta.quantidade;
-  /** ADMIN e GERENTE configuram e recebem avisos de estoque baixo. */
-  protected readonly recebeAvisos = computed(() => ['ADMIN', 'GERENTE'].includes(this.usuario()?.perfil ?? ''));
+  /** Quem consulta os alertas configura e recebe avisos de estoque baixo. */
+  protected readonly recebeAvisos = computed(() => this.auth.pode('ALERTAS_CONSULTAR'));
   protected readonly avisoPendente = this.alerta.avisoPendente;
   protected readonly confirmandoAviso = signal(false);
   protected readonly resumoAviso = computed(() => {
@@ -58,10 +58,6 @@ export class Shell {
       .join(', ');
     return avisos ? `Abrir menu (${avisos})` : 'Abrir menu';
   });
-  protected readonly perfil = computed(() => {
-    const p = this.usuario()?.perfil;
-    return p ? ROTULO_PERFIL[p] : '';
-  });
   protected readonly iniciais = computed(() =>
     (this.usuario()?.nome ?? '')
       .split(/\s+/)
@@ -72,17 +68,15 @@ export class Shell {
   );
 
   /** Seções do menu, só com os itens que o perfil do usuário pode ver. */
-  protected readonly secoes = computed(() => {
-    const perfil = this.usuario()?.perfil;
-    return MENU.map((s) => ({
+  protected readonly secoes = computed(() =>
+    MENU.map((s) => ({
       ...s,
-      itens: s.itens.filter((i) => !i.perfis || (perfil && i.perfis.includes(perfil))),
-    })).filter((s) => s.itens.length > 0 || s.vazio);
-  });
+      itens: s.itens.filter((i) => (!i.acesso || this.auth.pode(i.acesso)) && (!i.soAdmin || this.auth.admin())),
+    })).filter((s) => s.itens.length > 0 || s.vazio),
+  );
 
   constructor() {
-    const perfil = this.auth.usuario()?.perfil;
-    this.alerta.iniciar(perfil === 'ADMIN' || perfil === 'GERENTE');
+    this.alerta.iniciar();
     inject(DestroyRef).onDestroy(() => this.alerta.parar());
 
     inject(Router)
@@ -96,6 +90,11 @@ export class Shell {
         // Depois de uma entrada, venda ou ajuste, o indicador se acerta ao trocar de tela.
         this.alerta.atualizar();
       });
+  }
+
+  /** O perfil pode ter mudado enquanto a pessoa estava em outra aba. */
+  protected aoVoltarParaAba(): void {
+    if (document.visibilityState === 'visible') this.auth.atualizarPermissoes();
   }
 
   protected fecharMenuSeForaDele(evento: MouseEvent): void {

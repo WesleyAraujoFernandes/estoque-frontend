@@ -5,7 +5,7 @@
       <p class="mt-1 text-sm text-slate-500">Quebra de utensílios e outros valores a descontar do garçom.</p>
     </div>
     @if (!lancando()) {
-      <button type="button" (click)="lancando.set(true)" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+      <button *pode="'GARCONS_ALTERAR'" type="button" (click)="lancando.set(true)" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
         Lançar desconto
       </button>
     }
@@ -69,7 +69,7 @@
                 <button type="button" (click)="cancelar(d)" [disabled]="salvando()" class="text-xs font-medium text-red-700 hover:underline disabled:opacity-60">Confirmar cancelamento</button>
                 <button type="button" (click)="confirmando.set(null)" [disabled]="salvando()" class="ml-3 text-xs font-medium text-slate-600 hover:underline">Voltar</button>
               } @else {
-                <button type="button" (click)="confirmando.set(d.id)" class="text-xs font-medium text-slate-600 hover:underline" [attr.aria-label]="'Cancelar desconto: ' + d.descricao">Cancelar</button>
+                <button *pode="'GARCONS_EXCLUIR'" type="button" (click)="confirmando.set(d.id)" class="text-xs font-medium text-slate-600 hover:underline" [attr.aria-label]="'Cancelar desconto: ' + d.descricao">Cancelar</button>
               }
             }
           </div>

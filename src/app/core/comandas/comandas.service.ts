@@ -156,7 +156,7 @@ export interface FiltroEncerradas {
   size?: number;
 }
 
-/** /api/comandas. Qualquer perfil. O estoque só é baixado no fechamento. */
+/** /api/comandas. O estoque só é baixado no fechamento. */
 @Injectable({ providedIn: 'root' })
 export class ComandasService {
   private readonly http = inject(HttpClient);

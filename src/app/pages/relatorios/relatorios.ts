@@ -19,6 +19,7 @@ import {
 } from '../../core/relatorios/relatorios.service';
 import { TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
 import { GraficoBarras, PontoGrafico } from '../../shared/grafico-barras';
+import { AuthService } from '../../core/auth/auth.service';
 
 export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'compras' | 'cancelamentos';
 
@@ -109,20 +110,27 @@ export class Relatorios {
 
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly rotuloUnidade = ROTULO_UNIDADE;
-  protected readonly abas: { id: AbaRelatorio; rotulo: string }[] = [
+  private readonly auth = inject(AuthService);
+  private readonly todasAbas: { id: AbaRelatorio; rotulo: string }[] = [
     { id: 'vendas', rotulo: 'Vendas' },
     { id: 'produtos', rotulo: 'Mais vendidos' },
     { id: 'estoque', rotulo: 'Posição do estoque' },
     { id: 'compras', rotulo: 'Compras' },
     { id: 'cancelamentos', rotulo: 'Cancelamentos e ajustes' },
   ];
+  /** Só os relatórios que o perfil pode ver. */
+  protected readonly abas = computed(() =>
+    this.todasAbas.filter((a) => this.auth.pode(`RELATORIO_${a.id.toUpperCase() as Uppercase<AbaRelatorio>}_CONSULTAR`)),
+  );
 
-  protected readonly tipos = toSignal(inject(TiposProdutoService).listar().pipe(catchError(() => of([]))), {
+  protected readonly tipos = toSignal(this.auth.pode('RELATORIO_ESTOQUE_CONSULTAR') ? inject(TiposProdutoService).listar().pipe(catchError(() => of([]))) : of([]), {
     initialValue: [],
   });
 
   protected readonly fornecedores = toSignal(
-    inject(FornecedoresService).listarTodos().pipe(catchError(() => of([]))),
+    this.auth.pode('RELATORIO_COMPRAS_CONSULTAR')
+      ? inject(FornecedoresService).listarTodos().pipe(catchError(() => of([])))
+      : of([]),
     { initialValue: [] },
   );
 

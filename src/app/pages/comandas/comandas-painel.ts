@@ -7,6 +7,8 @@ import { Router, RouterLink } from '@angular/router';
 import { ComandaResumo, ComandasService, GarcomRef } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { ComandasHistorico } from './comandas-historico';
+import { AuthService } from '../../core/auth/auth.service';
+import { Pode } from '../../core/auth/pode.directive';
 
 /** Atualiza o painel sozinho: várias pessoas atendem ao mesmo tempo. */
 const INTERVALO_ATUALIZACAO_MS = 20_000;
@@ -14,7 +16,7 @@ const INTERVALO_ATUALIZACAO_MS = 20_000;
 /** Painel de comandas abertas (/comandas), com abertura rápida pelo número. */
 @Component({
   selector: 'app-comandas-painel',
-  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ComandasHistorico],
+  imports: [CurrencyPipe, ReactiveFormsModule, RouterLink, ComandasHistorico, Pode],
   templateUrl: './comandas-painel.html',
 })
 export class ComandasPainel {
@@ -24,6 +26,9 @@ export class ComandasPainel {
 
   private readonly campoBusca = viewChild<ElementRef<HTMLInputElement>>('campoBusca');
   private readonly campoMesa = viewChild<ElementRef<HTMLInputElement>>('campoMesa');
+
+  private readonly auth = inject(AuthService);
+  protected readonly podeAbrir = computed(() => this.auth.pode('COMANDAS_INCLUIR'));
 
   protected readonly aba = signal<'abertas' | 'encerradas'>('abertas');
 
@@ -106,7 +111,7 @@ export class ComandasPainel {
         this.router.navigate(['/comandas', existente.id]);
         return;
       }
-      this.mostrarAbrir(numero);
+      if (this.podeAbrir()) this.mostrarAbrir(numero);
     } else if (this.filtradas().length === 1) {
       this.router.navigate(['/comandas', this.filtradas()[0].id]);
     }

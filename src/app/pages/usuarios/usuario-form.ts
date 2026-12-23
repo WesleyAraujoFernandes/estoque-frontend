@@ -10,14 +10,9 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
-import { PERFIS, Perfil, ROTULO_PERFIL, Usuario } from '../../core/models/auth.models';
+import { Usuario } from '../../core/models/auth.models';
+import { Perfil, PerfisService } from '../../core/perfis/perfis.service';
 import { UsuariosService } from '../../core/usuarios/usuarios.service';
-
-const DESCRICAO_PERFIL: Record<Perfil, string> = {
-  ADMIN: 'Acesso total, inclusive ao cadastro de usuários.',
-  GERENTE: 'Cadastros de produtos, categorias e fornecedores, e movimentações.',
-  OPERADOR: 'Consulta e registra movimentações de estoque.',
-};
 
 function senhasIguais(g: AbstractControl): ValidationErrors | null {
   const a = g.get('senha')?.value;
@@ -40,9 +35,7 @@ export class UsuarioForm {
   /** Parâmetro de rota :id (ausente em /novo). */
   readonly id = input<string>();
 
-  protected readonly perfis = PERFIS;
-  protected readonly rotuloPerfil = ROTULO_PERFIL;
-  protected readonly descricaoPerfil = DESCRICAO_PERFIL;
+  protected readonly perfis = signal<Perfil[]>([]);
 
   protected readonly edicao = computed(() => !!this.id());
   protected readonly usuario = signal<Usuario | null>(null);
@@ -57,7 +50,7 @@ export class UsuarioForm {
     {
       nome: ['', [Validators.required, Validators.maxLength(100)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-      perfil: ['OPERADOR' as Perfil, [Validators.required]],
+      perfilId: this.fb.control<number | null>(null, [Validators.required]),
       ativo: [true],
       senha: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       confirmacao: ['', [Validators.required]],
@@ -77,6 +70,12 @@ export class UsuarioForm {
   protected readonly senhaMsg = signal<{ ok: boolean; texto: string } | null>(null);
 
   constructor() {
+    inject(PerfisService)
+      .listar()
+      .subscribe({
+        next: (lista) => this.perfis.set(lista),
+        error: (e) => this.erro.set(mensagemDeErro(e, 'Não foi possível carregar os perfis de acesso.')),
+      });
     effect(() => {
       const id = this.id();
       if (id) this.carregar(Number(id));
@@ -91,10 +90,10 @@ export class UsuarioForm {
     this.service.buscar(id).subscribe({
       next: (u) => {
         this.usuario.set(u);
-        this.form.patchValue({ nome: u.nome, email: u.email, perfil: u.perfil, ativo: u.ativo });
+        this.form.patchValue({ nome: u.nome, email: u.email, perfilId: u.perfilId, ativo: u.ativo });
         if (this.ehVoceMesmo()) {
           // O backend não deixa o próprio ADMIN se inativar nem mudar de perfil.
-          this.form.controls.perfil.disable();
+          this.form.controls.perfilId.disable();
           this.form.controls.ativo.disable();
         }
         this.carregando.set(false);
@@ -114,7 +113,7 @@ export class UsuarioForm {
     if (!(c.touched || c.dirty)) return null;
     if (c.hasError('required')) {
       return (
-        { nome: 'Informe o nome.', email: 'Informe o e-mail.', senha: 'Informe a senha.', confirmacao: 'Repita a senha.' } as Record<string, string>
+        { nome: 'Informe o nome.', email: 'Informe o e-mail.', senha: 'Informe a senha.', confirmacao: 'Repita a senha.', perfilId: 'Escolha o perfil de acesso.' } as Record<string, string>
       )[campo] ?? 'Campo obrigatório.';
     }
     if (c.hasError('email')) return 'E-mail inválido.';
@@ -142,8 +141,8 @@ export class UsuarioForm {
     this.erro.set(null);
     this.errosCampos.set({});
 
-    const v = this.form.getRawValue() as { nome: string; email: string; perfil: Perfil; ativo: boolean; senha?: string };
-    const dados = { nome: v.nome.trim(), email: v.email.trim(), perfil: v.perfil };
+    const v = this.form.getRawValue() as { nome: string; email: string; perfilId: number; ativo: boolean; senha?: string };
+    const dados = { nome: v.nome.trim(), email: v.email.trim(), perfilId: v.perfilId };
     const u = this.usuario();
 
     const req = u

@@ -11,11 +11,12 @@ import {
 } from '../../core/garcons/garcons.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
+import { Pode } from '../../core/auth/pode.directive';
 
 /** Descontos de um garçom: lançar, consultar e cancelar os lançados por engano. */
 @Component({
   selector: 'app-garcom-descontos',
-  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule, Pode],
   templateUrl: './garcom-descontos.html',
 })
 export class GarcomDescontos {

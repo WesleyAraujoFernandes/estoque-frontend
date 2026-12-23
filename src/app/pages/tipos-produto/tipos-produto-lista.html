@@ -5,6 +5,7 @@
     <p class="mt-1 text-sm text-slate-500">Classificação usada para agrupar os produtos do estoque.</p>
   </div>
   <a
+    *pode="'CATEGORIAS_INCLUIR'"
     routerLink="novo"
     class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
   >
@@ -61,7 +62,7 @@
               </td>
               <td class="hidden px-4 py-3 text-slate-500 md:table-cell">{{ t.criadoEm | date: 'dd/MM/yyyy' }}</td>
               <td class="px-4 py-3 text-right">
-                <a [routerLink]="[t.id]" class="font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
+                <a *pode="['CATEGORIAS_ALTERAR', 'CATEGORIAS_EXCLUIR']" [routerLink]="[t.id]" class="font-medium text-emerald-700 hover:text-emerald-900">Editar</a>
               </td>
             </tr>
           } @empty {

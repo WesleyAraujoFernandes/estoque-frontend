@@ -13,6 +13,7 @@ import {
   ROTULO_FORMA,
 } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
+import { Pode } from '../../core/auth/pode.directive';
 
 const PREFERENCIA_TAXA = 'stockonyou.comandas.taxaServico';
 
@@ -34,7 +35,7 @@ interface LinhaPagamento {
  */
 @Component({
   selector: 'app-fechamento-comanda',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, Pode],
   template: `
     <div class="flex items-center justify-between">
       <h2 class="text-base font-semibold text-slate-900">{{ titulo() }}</h2>
@@ -119,7 +120,7 @@ interface LinhaPagamento {
       <div class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
         {{ m }}
         @if (erroDeEstoque()) {
-          <a routerLink="/estoque/movimentacoes/nova" class="mt-1 block font-medium text-red-800 underline">Registrar entrada no estoque</a>
+          <a *pode="'MOVIMENTACOES_INCLUIR'" routerLink="/estoque/movimentacoes/nova" class="mt-1 block font-medium text-red-800 underline">Registrar entrada no estoque</a>
         }
       </div>
     }
