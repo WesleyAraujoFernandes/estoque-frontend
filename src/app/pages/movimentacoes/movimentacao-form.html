@@ -49,11 +49,69 @@
         @if (msgProduto(); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
       </div>
 
+      <!-- Compra: de quem, embalagem e preço -->
+      @if (tipo() === 'ENTRADA' && produto()) {
+        <div class="sm:col-span-2">
+          <label for="fornecedorId" class="block text-sm font-medium text-slate-700">Comprado de</label>
+          <select id="fornecedorId" formControlName="fornecedorId" (change)="preencherCompra()" class="campo mt-1">
+            <option [ngValue]="null">Não é compra (devolução, bonificação...)</option>
+            @if (doProduto().length) {
+              <optgroup label="Fornecedores deste produto">
+                @for (f of doProduto(); track f.fornecedorId) {
+                  <option [ngValue]="f.fornecedorId">
+                    {{ f.nome }} — {{ f.precoUnitario === null ? 'sem preço' : (f.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-4') + '/un.' }}{{ doProduto().length > 1 && f === barato() ? ' (mais barato)' : '' }}
+                  </option>
+                }
+              </optgroup>
+            }
+            @if (outros().length) {
+              <optgroup label="Outros fornecedores">
+                @for (f of outros(); track f.id) { <option [ngValue]="f.id">{{ f.nome }}</option> }
+              </optgroup>
+            }
+          </select>
+        </div>
+      }
+      @if (comCompra()) {
+        <div>
+          <label for="unidadesPorEmbalagem" class="block text-sm font-medium text-slate-700">Unidades por embalagem</label>
+          <input id="unidadesPorEmbalagem" type="number" inputmode="numeric" min="1" step="1" formControlName="unidadesPorEmbalagem" class="campo mt-1" [class.campo-erro]="msg('unidadesPorEmbalagem')" />
+          @if (msg('unidadesPorEmbalagem'); as m) {
+            <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+          } @else {
+            <p class="mt-1 text-xs text-slate-500">Pack com 12, engradado com 24, avulso 1.</p>
+          }
+        </div>
+        <div>
+          <label for="precoEmbalagem" class="block text-sm font-medium text-slate-700">Preço pago na embalagem (R$)</label>
+          <input id="precoEmbalagem" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="precoEmbalagem" class="campo mt-1" [class.campo-erro]="msg('precoEmbalagem')" />
+          @if (msg('precoEmbalagem'); as m) {
+            <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+          } @else if (precoUnitario() !== null) {
+            <p class="mt-1 text-xs text-slate-500">{{ precoUnitario() | currency: 'BRL' : 'symbol' : '1.2-4' }} por unidade. Passa a ser o custo do produto.</p>
+          }
+        </div>
+        @if (mudancaNoCadastro(); as mudanca) {
+          <p class="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 sm:col-span-2" role="status">
+            @if (mudanca.de; as de) {
+              O preço de {{ nomeFornecedor() }} no cadastro será atualizado: de {{ de.precoEmbalagem | currency: 'BRL' }} ({{ de.unidadesPorEmbalagem }} un.) para {{ form.controls.precoEmbalagem.value | currency: 'BRL' }} ({{ form.controls.unidadesPorEmbalagem.value }} un.).
+            } @else {
+              O preço de {{ nomeFornecedor() }} será gravado no cadastro deste produto.
+            }
+          </p>
+        }
+        @if (opcaoMelhor(); as f) {
+          <p class="rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 sm:col-span-2" role="status">
+            {{ f.nome }} cobra menos: {{ f.precoUnitario | currency: 'BRL' : 'symbol' : '1.2-4' }} por unidade.
+          </p>
+        }
+      }
+
       <!-- Quantidade -->
       <div>
         <label for="quantidade" class="block text-sm font-medium text-slate-700">
-          {{ tipo() === 'AJUSTE' ? 'Quantidade contada' : 'Quantidade' }}
-          @if (produto(); as p) { <span class="font-normal text-slate-400">({{ p.unidade }})</span> }
+          {{ tipo() === 'AJUSTE' ? 'Quantidade contada' : comCompra() ? 'Quantas embalagens' : 'Quantidade' }}
+          @if (!comCompra() && produto(); as p) { <span class="font-normal text-slate-400">({{ p.unidade }})</span> }
         </label>
         <input
           id="quantidade"
@@ -65,7 +123,13 @@
           class="campo mt-1"
           [class.campo-erro]="msg('quantidade')"
         />
-        @if (msg('quantidade'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
+        @if (msg('quantidade'); as m) {
+          <p class="mt-1 text-xs text-red-600">{{ m }}</p>
+        } @else if (comCompra() && unidades()) {
+          <p class="mt-1 text-xs text-slate-500">
+            {{ unidades() | number }} {{ unidades() === 1 ? 'unidade' : 'unidades' }}@if (precoUnitario() !== null) {, total de {{ +form.controls.quantidade.value! * +form.controls.precoEmbalagem.value! | currency: 'BRL' }}}.
+          </p>
+        }
       </div>
 
       <!-- Prévia do saldo -->
@@ -88,7 +152,7 @@
         }
       </div>
 
-      @if (tipo() === 'ENTRADA') {
+      @if (tipo() === 'ENTRADA' && !comCompra()) {
         <div>
           <label for="custoUnitario" class="block text-sm font-medium text-slate-700">
             Custo unitário (R$) <span class="font-normal text-slate-400">(opcional)</span>
@@ -111,7 +175,7 @@
         </div>
       }
 
-      <div [class]="tipo() !== 'ENTRADA' ? 'sm:col-span-2' : ''">
+      <div [class]="tipo() !== 'ENTRADA' || comCompra() ? 'sm:col-span-2' : ''">
         <label for="documento" class="block text-sm font-medium text-slate-700">
           Documento <span class="font-normal text-slate-400">(opcional)</span>
         </label>

@@ -33,7 +33,7 @@ function inteiro(c: AbstractControl): ValidationErrors | null {
 
 function centavos(c: AbstractControl): ValidationErrors | null {
   const v = c.value;
-  return v === null || v === '' || Math.round(Number(v) * 100) === Number(v) * 100 ? null : { centavos: true };
+  return v === null || v === '' || Number(Number(v).toFixed(2)) === Number(v) ? null : { centavos: true };
 }
 
 const MSG_OBRIGATORIO: Record<string, string> = {
