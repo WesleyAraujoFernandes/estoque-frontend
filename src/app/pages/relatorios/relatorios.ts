@@ -6,10 +6,12 @@ import { Observable, catchError, defer, map, of, switchMap } from 'rxjs';
 
 import { ROTULO_FORMA } from '../../core/comandas/comandas.service';
 import { baixarCsv, dataCsv, dataHoraCsv } from '../../core/csv';
+import { FornecedoresService } from '../../core/fornecedores/fornecedores.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { ROTULO_UNIDADE } from '../../core/produtos/produtos.service';
 import {
   CancelamentosRelatorio,
+  ComprasRelatorio,
   EstoqueRelatorio,
   ProdutosVendidosRelatorio,
   RelatoriosService,
@@ -18,7 +20,7 @@ import {
 import { TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
 import { GraficoBarras, PontoGrafico } from '../../shared/grafico-barras';
 
-export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'cancelamentos';
+export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'compras' | 'cancelamentos';
 
 /** Estado de uma consulta: carregando, erro ou dados. */
 interface Estado<T> {
@@ -27,13 +29,17 @@ interface Estado<T> {
   dados: T | null;
 }
 
-/** Ponto do gráfico de vendas: um dia, ou um mês quando o período passa de 62 dias. */
-interface PontoVendas {
+/** Ponto dos gráficos por período: um dia, ou um mês quando o período passa de MAXIMO_BARRAS_DIA. */
+interface PontoPeriodo {
   rotulo: string;
   rotuloCurto: string;
-  comandas: number;
-  faturamento: number;
+  /** Comandas ou compras. */
+  quantidade: number;
+  valor: number;
 }
+
+/** Acima disso, o gráfico é por mês (barras finas demais não se leem). */
+const MAXIMO_BARRAS_DIA = 62;
 
 /** Data local (não UTC) em yyyy-MM-dd. */
 function isoLocal(d: Date): string {
@@ -49,6 +55,36 @@ function deIso(iso: string): Date {
 const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const DATA_VALIDA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Um ponto por dia ou, em períodos longos, por mês. */
+function porPeriodo(dias: { data: string; quantidade: number; valor: number }[]): PontoPeriodo[] {
+  if (dias.length <= MAXIMO_BARRAS_DIA) {
+    return dias.map((d) => {
+      const dt = deIso(d.data);
+      return {
+        rotulo: `${DIAS_SEMANA[dt.getDay()]}, ${dataCsv(d.data)}`,
+        rotuloCurto: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
+        quantidade: d.quantidade,
+        valor: d.valor,
+      };
+    });
+  }
+  const meses = new Map<string, PontoPeriodo>();
+  for (const d of dias) {
+    const dt = deIso(d.data);
+    const chave = d.data.slice(0, 7);
+    const m = meses.get(chave) ?? {
+      rotulo: `${MESES[dt.getMonth()]}/${dt.getFullYear()}`,
+      rotuloCurto: `${MESES[dt.getMonth()]}/${String(dt.getFullYear()).slice(2)}`,
+      quantidade: 0,
+      valor: 0,
+    };
+    m.quantidade += d.quantidade;
+    m.valor = Math.round((m.valor + d.valor) * 100) / 100;
+    meses.set(chave, m);
+  }
+  return [...meses.values()];
+}
 
 /**
  * Relatórios (/relatorios/:aba, só ADMIN e GERENTE). O período fica na URL
@@ -69,6 +105,7 @@ export class Relatorios {
   readonly dataFim = input<string>();
   readonly categoriaId = input<string>();
   readonly abaixo = input<string>();
+  readonly fornecedorId = input<string>();
 
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly rotuloUnidade = ROTULO_UNIDADE;
@@ -76,12 +113,18 @@ export class Relatorios {
     { id: 'vendas', rotulo: 'Vendas' },
     { id: 'produtos', rotulo: 'Mais vendidos' },
     { id: 'estoque', rotulo: 'Posição do estoque' },
+    { id: 'compras', rotulo: 'Compras' },
     { id: 'cancelamentos', rotulo: 'Cancelamentos e ajustes' },
   ];
 
   protected readonly tipos = toSignal(inject(TiposProdutoService).listar().pipe(catchError(() => of([]))), {
     initialValue: [],
   });
+
+  protected readonly fornecedores = toSignal(
+    inject(FornecedoresService).listarTodos().pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
 
   // ---------- Filtros ----------
   protected readonly hoje = isoLocal(new Date());
@@ -96,6 +139,7 @@ export class Relatorios {
       : { dataInicio: this.inicioDoMes, dataFim: this.hoje };
   });
   protected readonly categoria = computed(() => Number(this.categoriaId()) || null);
+  protected readonly fornecedor = computed(() => Number(this.fornecedorId()) || null);
   protected readonly somenteAbaixo = computed(() => this.abaixo() === '1');
 
   /** Rascunho dos campos de data até clicar em "Aplicar". */
@@ -131,12 +175,14 @@ export class Relatorios {
     aba: this.aba(),
     periodo: this.periodo(),
     categoria: this.categoria(),
+    fornecedor: this.fornecedor(),
     somenteAbaixo: this.somenteAbaixo(),
   }));
 
   protected readonly vendas = signal<Estado<VendasRelatorio>>({ carregando: false, erro: null, dados: null });
   protected readonly produtos = signal<Estado<ProdutosVendidosRelatorio>>({ carregando: false, erro: null, dados: null });
   protected readonly estoque = signal<Estado<EstoqueRelatorio>>({ carregando: false, erro: null, dados: null });
+  protected readonly compras = signal<Estado<ComprasRelatorio>>({ carregando: false, erro: null, dados: null });
   protected readonly cancelamentos = signal<Estado<CancelamentosRelatorio>>({ carregando: false, erro: null, dados: null });
 
   constructor() {
@@ -158,6 +204,8 @@ export class Relatorios {
               return this.carregar(this.produtos, this.service.produtosVendidos(c.periodo));
             case 'estoque':
               return this.carregar(this.estoque, this.service.estoque(c.categoria, c.somenteAbaixo));
+            case 'compras':
+              return this.carregar(this.compras, this.service.compras(c.periodo, c.fornecedor));
             case 'cancelamentos':
               return this.carregar(this.cancelamentos, this.service.cancelamentos(c.periodo));
             default:
@@ -212,7 +260,7 @@ export class Relatorios {
     return p.dataInicio === periodo.dataInicio && p.dataFim === periodo.dataFim;
   }
 
-  protected filtrarEstoque(mudanca: { categoriaId?: string | null; abaixo?: string | null }): void {
+  protected filtrar(mudanca: { categoriaId?: string | null; abaixo?: string | null; fornecedorId?: string | null }): void {
     this.navegar(mudanca);
   }
 
@@ -234,44 +282,17 @@ export class Relatorios {
 
   // ---------- Vendas: gráfico ----------
 
-  /** Por dia até 62 dias; acima disso, por mês (barras finas demais não se leem). */
-  protected readonly pontosVendas = computed<PontoVendas[]>(() => {
-    const dias = this.vendas().dados?.porDia ?? [];
-    if (dias.length <= 62) {
-      return dias.map((d) => {
-        const dt = deIso(d.data);
-        return {
-          rotulo: `${DIAS_SEMANA[dt.getDay()]}, ${dataCsv(d.data)}`,
-          rotuloCurto: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
-          comandas: d.comandas,
-          faturamento: d.faturamento,
-        };
-      });
-    }
-    const meses = new Map<string, PontoVendas>();
-    for (const d of dias) {
-      const dt = deIso(d.data);
-      const chave = d.data.slice(0, 7);
-      const m = meses.get(chave) ?? {
-        rotulo: `${MESES[dt.getMonth()]}/${dt.getFullYear()}`,
-        rotuloCurto: `${MESES[dt.getMonth()]}/${String(dt.getFullYear()).slice(2)}`,
-        comandas: 0,
-        faturamento: 0,
-      };
-      m.comandas += d.comandas;
-      m.faturamento = Math.round((m.faturamento + d.faturamento) * 100) / 100;
-      meses.set(chave, m);
-    }
-    return [...meses.values()];
-  });
-  protected readonly porMes = computed(() => (this.vendas().dados?.porDia.length ?? 0) > 62);
+  protected readonly pontosVendas = computed(() =>
+    porPeriodo((this.vendas().dados?.porDia ?? []).map((d) => ({ data: d.data, quantidade: d.comandas, valor: d.faturamento }))),
+  );
+  protected readonly porMes = computed(() => (this.vendas().dados?.porDia.length ?? 0) > MAXIMO_BARRAS_DIA);
   /** Pontos do gráfico por dia/mês. */
   protected readonly graficoVendas = computed<PontoGrafico[]>(() =>
     this.pontosVendas().map((p) => ({
       rotulo: p.rotulo,
       rotuloCurto: p.rotuloCurto,
-      valor: p.faturamento,
-      detalhe: `${p.comandas} ${p.comandas === 1 ? 'comanda' : 'comandas'}`,
+      valor: p.valor,
+      detalhe: `${p.quantidade} ${p.quantidade === 1 ? 'comanda' : 'comandas'}`,
     })),
   );
 
@@ -305,6 +326,26 @@ export class Relatorios {
   protected readonly totalRecebido = computed(() =>
     (this.vendas().dados?.porForma ?? []).reduce((s, f) => s + f.valor, 0),
   );
+
+  // ---------- Compras ----------
+
+  protected readonly comprasPorMes = computed(() => (this.compras().dados?.porDia.length ?? 0) > MAXIMO_BARRAS_DIA);
+  protected readonly graficoCompras = computed<PontoGrafico[]>(() =>
+    porPeriodo(
+      (this.compras().dados?.porDia ?? []).map((d) => ({ data: d.data, quantidade: d.compras, valor: d.total })),
+    ).map((p) => ({
+      rotulo: p.rotulo,
+      rotuloCurto: p.rotuloCurto,
+      valor: p.valor,
+      detalhe: `${p.quantidade} ${p.quantidade === 1 ? 'compra' : 'compras'}`,
+    })),
+  );
+
+  /** Quantos produtos ficaram mais caros e mais baratos. */
+  protected readonly variacoes = computed(() => {
+    const v = (this.compras().dados?.porProduto ?? []).map((p) => p.variacaoPercentual ?? 0);
+    return { altas: v.filter((x) => x > 0).length, quedas: v.filter((x) => x < 0).length };
+  });
 
   // ---------- Cancelamentos ----------
 
@@ -367,6 +408,19 @@ export class Relatorios {
         );
         return;
       }
+      case 'compras': {
+        const r = this.compras().dados;
+        if (!r) return;
+        baixarCsv(
+          `compras_${this.sufixo()}`,
+          ['Data', 'Fornecedor', 'SKU', 'Produto', 'Unidade', 'Quantidade', 'Embalagens', 'Unid. por embalagem', 'Preço da embalagem (R$)', 'Preço por unidade (R$)', 'Total (R$)', 'Documento'],
+          r.itens.map((i) => [
+            dataHoraCsv(i.data), i.fornecedor, i.sku, i.produto, ROTULO_UNIDADE[i.unidade], i.quantidade,
+            i.quantidade / i.unidadesPorEmbalagem, i.unidadesPorEmbalagem, i.precoEmbalagem, i.precoUnitario, i.total, i.documento,
+          ]),
+        );
+        return;
+      }
       case 'cancelamentos': {
         const r = this.cancelamentos().dados;
         if (!r) return;
@@ -404,6 +458,8 @@ export class Relatorios {
         return !!this.produtos().dados?.produtos.length;
       case 'estoque':
         return !!this.estoque().dados?.itens.length;
+      case 'compras':
+        return !!this.compras().dados?.itens.length;
       default: {
         const r = this.cancelamentos().dados;
         return !!r && r.comandas.length + r.itensRetirados.length + r.ajustes.length > 0;

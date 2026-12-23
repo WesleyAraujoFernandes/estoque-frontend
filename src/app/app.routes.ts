@@ -125,6 +125,7 @@ export const routes: Routes = [
               ['vendas', 'Vendas'],
               ['produtos', 'Mais vendidos'],
               ['estoque', 'Posição do estoque'],
+              ['compras', 'Compras'],
               ['cancelamentos', 'Cancelamentos e ajustes'],
             ] as const
           ).map(([aba, titulo]) => ({
