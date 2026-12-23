@@ -1,5 +1,4 @@
 import { Component, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { AvisosEstoqueService } from '../../core/avisos/avisos-estoque.service';
 import { mensagemDeErro } from '../../core/http-erro';
@@ -11,7 +10,7 @@ import { TelaPublica } from '../../layout/tela-publica';
  */
 @Component({
   selector: 'app-confirmar-aviso',
-  imports: [RouterLink, TelaPublica],
+  imports: [TelaPublica],
   template: `
     <app-tela-publica>
       @switch (estado()) {
@@ -45,7 +44,8 @@ import { TelaPublica } from '../../layout/tela-publica';
               {{ produtos() === 1 ? 'deste produto parou' : 'destes ' + produtos() + ' produtos parou' }}.
               Você será avisado de novo se outro produto ficar abaixo do estoque mínimo.
             </p>
-            <a routerLink="/cadastros/produtos" [queryParams]="{ repor: 1 }" class="mt-6 inline-block rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
+            <!-- href: esta tela abre sem login; recarregar a página faz a entrada no Keycloak -->
+            <a href="/cadastros/produtos?repor=1" class="mt-6 inline-block rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700">
               Ver produtos a repor
             </a>
           </div>
