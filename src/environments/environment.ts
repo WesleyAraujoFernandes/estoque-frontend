@@ -1,6 +1,6 @@
-/** Produção: ajuste apiUrl e keycloak.url para os endereços públicos do backend e do Keycloak. */
+/** Aparelhos da rede: tela e API no mesmo endereço; login na porta 8443 (ver rede/ no backend). */
 export const environment = {
   production: true,
   apiUrl: '/api',
-  keycloak: { url: `${location.origin}/keycloak`, realm: 'estoque-realm', clientId: 'estoque-app' },
+  keycloak: { url: `https://${location.hostname}:8443`, realm: 'estoque-realm', clientId: 'estoque-app' },
 };
