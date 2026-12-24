@@ -6,12 +6,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Usuario } from '../../core/models/auth.models';
 import { UsuariosService } from '../../core/usuarios/usuarios.service';
+import { Cartoes } from '../../shared/cartoes';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
 
 @Component({
   selector: 'app-usuarios-lista',
-  imports: [RouterLink, DatePipe],
+  imports: [Cartoes, RouterLink, DatePipe],
   templateUrl: './usuarios-lista.html',
 })
 export class UsuariosLista {

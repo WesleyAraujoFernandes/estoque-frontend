@@ -18,6 +18,7 @@ import {
 import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
 import { Pode } from '../../core/auth/pode.directive';
+import { Cartoes } from '../../shared/cartoes';
 
 const TAMANHO_PAGINA = 20;
 /** Limite de movimentações mostradas ao abrir um grupo. */
@@ -32,7 +33,7 @@ interface Detalhe {
 /** Histórico de movimentações, somadas por dia, produto e tipo (/estoque/movimentacoes?produtoId=...). */
 @Component({
   selector: 'app-movimentacoes-lista',
-  imports: [RouterLink, DatePipe, DecimalPipe, CurrencyPipe, NgTemplateOutlet, SeletorProduto, Pode],
+  imports: [Cartoes, RouterLink, DatePipe, DecimalPipe, CurrencyPipe, NgTemplateOutlet, SeletorProduto, Pode],
   templateUrl: './movimentacoes-lista.html',
 })
 export class MovimentacoesLista {

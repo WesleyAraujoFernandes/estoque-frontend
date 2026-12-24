@@ -6,13 +6,14 @@ import { forkJoin, of } from 'rxjs';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Acao, Permissao } from '../../core/models/auth.models';
 import { ModuloAcesso, Perfil, PerfisService, PermissoesPorModulo } from '../../core/perfis/perfis.service';
+import { Cartoes } from '../../shared/cartoes';
 
 const LISTA = '/cadastros/perfis';
 
 /** Novo perfil (/cadastros/perfis/novo) e edição (/cadastros/perfis/:id). */
 @Component({
   selector: 'app-perfil-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [Cartoes, ReactiveFormsModule, RouterLink],
   templateUrl: './perfil-form.html',
 })
 export class PerfilForm {

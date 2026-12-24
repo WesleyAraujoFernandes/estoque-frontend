@@ -5,12 +5,13 @@ import { Fornecedor, FornecedoresService } from '../../core/fornecedores/fornece
 import { formatarCnpj, formatarTelefone, somenteDigitos } from '../../core/formatos';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pode } from '../../core/auth/pode.directive';
+import { Cartoes } from '../../shared/cartoes';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
 
 @Component({
   selector: 'app-fornecedores-lista',
-  imports: [RouterLink, Pode],
+  imports: [Cartoes, RouterLink, Pode],
   templateUrl: './fornecedores-lista.html',
 })
 export class FornecedoresLista {
