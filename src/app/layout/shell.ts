@@ -8,6 +8,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { AlertasLogin } from './alertas-login';
 import { MENU } from './menu';
+import { instalarAplicativo, pedidoDeInstalacao, versaoNova } from '../shared/aplicativo';
 import { mostrarErroDoFormulario } from '../shared/tela';
 import { Pode } from '../core/auth/pode.directive';
 
@@ -76,6 +77,9 @@ export class Shell {
     })).filter((s) => s.itens.length > 0 || s.vazio),
   );
 
+  protected readonly podeInstalar = computed(() => pedidoDeInstalacao() !== null);
+  protected readonly versaoNova = versaoNova;
+
   protected readonly mostrarErro = mostrarErroDoFormulario;
 
   /** Atalhos da barra de baixo (celular e tablet em pé). */
@@ -116,6 +120,15 @@ export class Shell {
       next: () => this.confirmandoAviso.set(false),
       error: () => this.confirmandoAviso.set(false),
     });
+  }
+
+  protected instalar(): void {
+    this.menuAberto.set(false);
+    void instalarAplicativo();
+  }
+
+  protected atualizarSistema(): void {
+    location.reload();
   }
 
   protected alterarSenha(): void {
