@@ -19,7 +19,7 @@ function hoje(): string {
   selector: 'app-comandas-historico',
   imports: [Cartoes, RouterLink, DatePipe, CurrencyPipe],
   template: `
-    <div class="mt-6 flex flex-wrap items-center gap-3">
+    <div class="filtros mt-6 flex flex-wrap items-center gap-3">
       <input
         type="number"
         inputmode="numeric"
@@ -27,7 +27,7 @@ function hoje(): string {
         placeholder="Nº"
         [value]="numero() ?? ''"
         (change)="escolherNumero($event)"
-        class="w-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+        class="filtro-inteiro w-24 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
         aria-label="Número da comanda"
       />
       <div class="inline-flex rounded-md border border-slate-300 bg-white p-0.5 text-sm shadow-sm" role="group" aria-label="Filtrar por tipo">
@@ -54,7 +54,7 @@ function hoje(): string {
           </button>
         }
       </div>
-      <div class="flex items-center gap-2 text-sm text-slate-600">
+      <div class="filtro-inteiro flex items-center gap-2 text-sm text-slate-600">
         <input type="date" [value]="dataInicio()" (change)="escolherData('inicio', $event)" aria-label="De"
           class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
           [class.border-red-400]="periodoInvalido()" />

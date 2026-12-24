@@ -119,3 +119,86 @@ body {
     background: var(--color-slate-400);
   }
 }
+
+/* Celular e tablet em pé: campos e botões do tamanho do dedo. Com 16 px o navegador não dá zoom ao digitar. */
+@media screen and (width < 64rem) {
+  :is(main, app-alertas-login) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  :is(main, app-alertas-login) :is(input:not(.sr-only):is([type="checkbox"], [type="radio"])) {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex-shrink: 0;
+  }
+  :is(main, app-alertas-login) label:has(input:not(.sr-only):is([type="checkbox"], [type="radio"])) {
+    min-height: 2.75rem;
+  }
+  :is(main, app-alertas-login) button:not([aria-label^="Fechar"]) {
+    min-height: 2.75rem;
+  }
+  main a.rounded-md:not(.hidden) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+  }
+  /* O ✕ continua pequeno, mas aceita o toque em volta dele. */
+  :is(main, app-alertas-login) button[aria-label^="Fechar"] {
+    position: relative;
+  }
+  :is(main, app-alertas-login) button[aria-label^="Fechar"]::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem;
+  }
+}
+
+/* Celular: filtros em duas colunas e "Salvar" sempre à vista, acima da barra de atalhos. */
+@media screen and (width < 40rem) {
+  .filtros {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+    gap: 0.625rem;
+  }
+  .filtros > * {
+    min-width: 0;
+  }
+  .filtros > :is(.filtro-inteiro, [role="group"]) {
+    grid-column: 1 / -1;
+  }
+  .filtros :is(input:not([type="checkbox"]), select) {
+    width: 100%;
+    min-width: 0;
+  }
+  .filtros select {
+    padding-inline: 0.625rem 0.25rem;
+  }
+  .filtros > [role="group"] {
+    display: flex;
+    order: 1;
+  }
+  /* "Limpar filtros" */
+  .filtros > button {
+    order: 2;
+    grid-column: 1 / -1;
+  }
+  .filtros > [role="group"] > button {
+    flex: 1;
+  }
+  .rodape-form {
+    position: sticky;
+    bottom: 4rem;
+    z-index: 10;
+    padding: 0.625rem 1rem;
+    border-radius: 0 0 0.75rem 0.75rem;
+    background: white;
+    box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
+  }
+  .rodape-form > :is(a, button) {
+    flex: 1;
+  }
+  .rodape-form > p {
+    flex-basis: 100%;
+  }
+}

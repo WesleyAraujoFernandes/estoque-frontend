@@ -8,6 +8,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { AlertasLogin } from './alertas-login';
 import { MENU } from './menu';
+import { mostrarErroDoFormulario } from '../shared/tela';
 import { Pode } from '../core/auth/pode.directive';
 
 /** Moldura das telas autenticadas: menu lateral + barra superior com o menu do usuário. */
@@ -74,6 +75,8 @@ export class Shell {
       itens: s.itens.filter((i) => (!i.acesso || this.auth.pode(i.acesso)) && (!i.soAdmin || this.auth.admin())),
     })).filter((s) => s.itens.length > 0 || s.vazio),
   );
+
+  protected readonly mostrarErro = mostrarErroDoFormulario;
 
   /** Atalhos da barra de baixo (celular e tablet em pé). */
   protected readonly atalhos = computed(() => this.secoes().flatMap((s) => s.itens.filter((i) => i.barra)));

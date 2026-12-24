@@ -12,20 +12,20 @@
 }
 
 <!-- Filtros -->
-<div class="mt-6 flex flex-wrap items-center gap-3">
-  <div class="w-full sm:w-64">
+<div class="filtros mt-6 flex flex-wrap items-center gap-3">
+  <div class="filtro-inteiro w-full sm:w-64">
     <input #campoBusca type="search" (input)="digitarBusca($event)" placeholder="Buscar por produto ou SKU" aria-label="Buscar por produto ou SKU" class="campo" />
   </div>
   <div>
     <select (change)="escolherSituacao($event)" aria-label="Filtrar por situação" class="campo">
       <option value="ABERTO" [selected]="situacao() === 'ABERTO'">Em aberto</option>
       <option value="RESOLVIDO" [selected]="situacao() === 'RESOLVIDO'">Resolvidos</option>
-      <option value="" [selected]="!situacao()">Todas as situações</option>
+      <option value="" [selected]="!situacao()">{{ telaPequena() ? 'Situação' : 'Todas as situações' }}</option>
     </select>
   </div>
   <div>
     <select (change)="escolherImportancia($event)" aria-label="Filtrar por importância" class="campo">
-      <option value="" [selected]="!importancia()">Todas as importâncias</option>
+      <option value="" [selected]="!importancia()">{{ telaPequena() ? 'Importância' : 'Todas as importâncias' }}</option>
       @for (i of importancias; track i) {
         <option [value]="i" [selected]="importancia() === i">Importância {{ rotuloImportancia[i].toLowerCase() }}</option>
       }
@@ -33,7 +33,7 @@
   </div>
   <div>
     <select (change)="escolherAtivo($event)" aria-label="Filtrar por ligado ou desligado" class="campo">
-      <option value="" [selected]="ativo() === null">Ligados e desligados</option>
+      <option value="" [selected]="ativo() === null">{{ telaPequena() ? 'Ligado ou não' : 'Ligados e desligados' }}</option>
       <option value="true" [selected]="ativo() === true">Só ligados</option>
       <option value="false" [selected]="ativo() === false">Só desligados</option>
     </select>
@@ -41,7 +41,7 @@
   <div>
     <select (change)="escolherOrdenacao($event)" aria-label="Ordenar" class="campo">
       @for (o of ordenacoes; track o.valor) {
-        <option [value]="o.valor" [selected]="ordenacao() === o.valor">{{ o.rotulo }}</option>
+        <option [value]="o.valor" [selected]="ordenacao() === o.valor">{{ telaPequena() ? o.rotulo.replace(' primeiro', '') : o.rotulo }}</option>
       }
     </select>
   </div>
