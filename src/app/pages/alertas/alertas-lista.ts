@@ -21,6 +21,7 @@ import { Pagina } from '../../core/models/comum.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertaReposicaoService } from '../../core/produtos/alerta-reposicao.service';
 import { Cartoes } from '../../shared/cartoes';
+import { telaPequena } from '../../shared/tela';
 
 const TAMANHO_PAGINA = 20;
 const ESPERA_BUSCA_MS = 300;
@@ -44,6 +45,8 @@ export class AlertasLista {
   private readonly service = inject(AlertasService);
   private readonly indicadores = inject(AlertaReposicaoService);
 
+  /** No celular os filtros ficam lado a lado, com textos mais curtos. */
+  protected readonly telaPequena = telaPequena;
   protected readonly importancias = IMPORTANCIAS;
   protected readonly periodicidades = PERIODICIDADES;
   protected readonly rotuloImportancia = ROTULO_IMPORTANCIA;

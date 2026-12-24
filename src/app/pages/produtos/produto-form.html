@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-3xl">
-  <a routerLink="/cadastros/produtos" class="text-sm text-slate-500 hover:text-slate-800">← Produtos</a>
+  <a routerLink="/cadastros/produtos" class="inline-block text-sm text-slate-500 hover:text-slate-800 max-lg:py-2">← Produtos</a>
   <h1 class="mt-3 text-2xl font-semibold text-slate-900">{{ edicao() ? 'Editar produto' : 'Novo produto' }}</h1>
   <p class="mt-1 text-sm text-slate-500">
     {{ edicao() ? 'Altere os dados do cadastro. O saldo em estoque muda só por movimentações.' : 'Cadastre um item do estoque.' }}
@@ -18,7 +18,7 @@
     <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <fieldset class="contents" [disabled]="somenteLeitura()">
       <!-- Identificação -->
-      <div class="grid gap-5 p-6 sm:grid-cols-3">
+      <div class="grid gap-5 p-4 sm:p-6 sm:grid-cols-3">
         <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Identificação</h2>
 
         <div>
@@ -64,8 +64,8 @@
       </div>
 
       <!-- Preços -->
-      <div class="grid gap-5 border-t border-slate-100 p-6 sm:grid-cols-3">
-        <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Preços</h2>
+      <div class="grid grid-cols-2 gap-x-4 gap-y-5 border-t border-slate-100 p-4 sm:grid-cols-3 sm:gap-x-5 sm:p-6">
+        <h2 class="col-span-2 text-sm font-semibold text-slate-900 sm:col-span-3">Preços</h2>
 
         <div>
           <label for="precoCusto" class="block text-sm font-medium text-slate-700">Preço de custo (R$)</label>
@@ -79,7 +79,7 @@
           @if (msg('precoVenda'); as m) { <p class="mt-1 text-xs text-red-600">{{ m }}</p> }
         </div>
 
-        <div class="flex items-end">
+        <div class="flex items-end max-sm:col-span-2">
           @if (margem(); as mg) {
             <p class="pb-2 text-sm" [class]="mg < 0 ? 'text-red-700' : 'text-slate-600'">
               Margem: <strong>{{ mg | number: '1.0-1' }}%</strong>
@@ -92,7 +92,7 @@
       </div>
 
       <!-- Fornecedores -->
-      <div class="border-t border-slate-100 p-6" formArrayName="fornecedores">
+      <div class="border-t border-slate-100 p-4 sm:p-6" formArrayName="fornecedores">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 class="text-sm font-semibold text-slate-900">Fornecedores <span class="font-normal text-slate-400">(opcional)</span></h2>
@@ -110,8 +110,8 @@
             @let unitario = precosUnitarios()[i];
             @let barato = unitario !== null && unitario === menorPreco();
             <li [formGroupName]="i" class="rounded-lg border p-3" [class]="barato ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'">
-              <div class="grid gap-3 sm:grid-cols-[1fr_9rem_8rem_auto] sm:items-end">
-                <div>
+              <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_9rem_8rem_auto]">
+                <div class="max-sm:col-span-2">
                   <label [for]="'fornecedor-' + i" class="block text-xs font-medium text-slate-700">Fornecedor</label>
                   <select [id]="'fornecedor-' + i" formControlName="fornecedorId" class="campo mt-1">
                     <option [ngValue]="null" disabled>Selecione...</option>
@@ -149,7 +149,7 @@
       </div>
 
       <!-- Estoque -->
-      <div class="grid gap-5 border-t border-slate-100 p-6 sm:grid-cols-3">
+      <div class="grid gap-5 border-t border-slate-100 p-4 sm:p-6 sm:grid-cols-3">
         <h2 class="text-sm font-semibold text-slate-900 sm:col-span-3">Estoque</h2>
 
         @if (produto(); as p) {
@@ -219,7 +219,7 @@
         </div>
       </div>
 
-      <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+      <div class="rodape-form flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
         <a routerLink="/cadastros/produtos" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
         @if (!somenteLeitura()) {
           <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
@@ -231,7 +231,7 @@
     </form>
 
     @if (produto(); as p) {
-      <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <section class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
         <div>
           <h2 class="text-base font-semibold text-slate-900">
             Status:

@@ -41,9 +41,9 @@
 </nav>
 
 <!-- Filtros (uma linha, acima dos dados) -->
-<div class="mt-4 flex flex-wrap items-end gap-3 print:hidden">
+<div class="filtros mt-4 flex flex-wrap items-end gap-3 print:hidden">
   @if (aba() !== 'estoque') {
-    <div class="flex flex-wrap gap-1">
+    <div class="filtro-inteiro flex flex-wrap gap-1">
       @for (at of atalhos; track at.rotulo) {
         @let p = at.periodo();
         <button
@@ -57,7 +57,7 @@
         </button>
       }
     </div>
-    <form class="flex flex-wrap items-end gap-2" (submit)="$event.preventDefault(); aplicarPeriodo()">
+    <form class="filtro-inteiro flex flex-wrap items-end gap-2 max-sm:grid max-sm:grid-cols-2" (submit)="$event.preventDefault(); aplicarPeriodo()">
       <div>
         <label for="rel-inicio" class="block text-xs font-medium text-slate-500">De</label>
         <input id="rel-inicio" type="date" [value]="rascunhoInicio()" (input)="rascunhoInicio.set(valor($event))" class="campo mt-0.5 py-1.5" />
@@ -66,10 +66,10 @@
         <label for="rel-fim" class="block text-xs font-medium text-slate-500">Até</label>
         <input id="rel-fim" type="date" [value]="rascunhoFim()" (input)="rascunhoFim.set(valor($event))" class="campo mt-0.5 py-1.5" />
       </div>
-      <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Aplicar</button>
+      <button type="submit" class="max-sm:col-span-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Aplicar</button>
     </form>
     @if (aba() === 'compras') {
-      <div>
+      <div class="filtro-inteiro">
         <label for="rel-fornecedor" class="block text-xs font-medium text-slate-500">Fornecedor</label>
         <select id="rel-fornecedor" (change)="filtrar({ fornecedorId: valor($event) || null })" class="campo mt-0.5 py-1.5">
           <option value="" [selected]="!fornecedor()">Todos</option>
@@ -83,7 +83,7 @@
       <p class="w-full text-xs text-red-600">{{ m }}</p>
     }
   } @else {
-    <div>
+    <div class="filtro-inteiro">
       <label for="rel-tipo" class="block text-xs font-medium text-slate-500">Tipo de produto</label>
       <select id="rel-tipo" (change)="filtrar({ categoriaId: valor($event) || null })" class="campo mt-0.5 py-1.5">
         <option value="" [selected]="!categoria()">Todos</option>
@@ -92,7 +92,7 @@
         }
       </select>
     </div>
-    <label class="inline-flex cursor-pointer items-center gap-2 pb-2 text-sm text-slate-700">
+    <label class="filtro-inteiro inline-flex cursor-pointer items-center gap-2 lg:pb-2 text-sm text-slate-700">
       <input type="checkbox" [checked]="somenteAbaixo()" (change)="filtrar({ abaixo: marcado($event) ? '1' : null })" class="h-4 w-4 accent-emerald-600" />
       Só no mínimo ou abaixo
     </label>

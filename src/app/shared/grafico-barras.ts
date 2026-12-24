@@ -1,4 +1,5 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { telaPequena } from './tela';
 
 export interface PontoGrafico {
   /** Texto completo, no destaque e para leitores de tela (ex.: "ter, 15/12/2026"). */
@@ -24,7 +25,7 @@ export interface PontoGrafico {
         @if (p.detalhe) { · {{ p.detalhe }} }
         · <span class="font-medium text-slate-900">{{ formatar(p.valor) }}</span>
       } @else if (maior() > 0) {
-        <span class="text-slate-400">Passe o mouse nas barras</span>
+        <span class="text-slate-400">{{ telaPequena() ? 'Toque nas barras' : 'Passe o mouse nas barras' }}</span>
       }
     </p>
     <div class="mt-2 flex gap-2">
@@ -82,6 +83,7 @@ export interface PontoGrafico {
   `,
 })
 export class GraficoBarras {
+  protected readonly telaPequena = telaPequena;
   readonly pontos = input.required<PontoGrafico[]>();
   /** Como formatar os valores. */
   readonly formato = input<'moeda' | 'numero'>('moeda');

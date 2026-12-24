@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-2xl">
-  <a routerLink="/estoque/movimentacoes" class="text-sm text-slate-500 hover:text-slate-800">← Movimentações</a>
+  <a routerLink="/estoque/movimentacoes" class="inline-block text-sm text-slate-500 hover:text-slate-800 max-lg:py-2">← Movimentações</a>
   <h1 class="mt-3 text-2xl font-semibold text-slate-900">Nova movimentação</h1>
   <p class="mt-1 text-sm text-slate-500">Registre uma entrada, saída ou ajuste de inventário.</p>
 
@@ -8,11 +8,11 @@
   }
 
   <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
-    <div class="grid gap-5 p-6 sm:grid-cols-2">
+    <div class="grid gap-5 p-4 sm:p-6 sm:grid-cols-2">
       <!-- Tipo -->
       <fieldset class="sm:col-span-2">
         <legend class="text-sm font-medium text-slate-700">Tipo</legend>
-        <div class="mt-2 grid gap-3 sm:grid-cols-3">
+        <div class="mt-2 grid grid-cols-3 gap-2 sm:gap-3">
           @for (t of tipos; track t) {
             <label
               class="flex cursor-pointer flex-col rounded-lg border border-slate-200 p-3 text-sm hover:border-slate-300"
@@ -28,10 +28,11 @@
                 <input type="radio" formControlName="tipo" [value]="t" class="accent-slate-900" />
                 {{ rotuloTipo[t] }}
               </span>
-              <span class="mt-1 text-xs text-slate-500">{{ descricaoTipo[t] }}</span>
+              <span class="mt-1 text-xs text-slate-500 max-sm:hidden">{{ descricaoTipo[t] }}</span>
             </label>
           }
         </div>
+        <p class="mt-2 text-xs text-slate-500 sm:hidden">{{ descricaoTipo[tipo()] }}</p>
       </fieldset>
 
       <!-- Produto -->
@@ -201,7 +202,7 @@
       </div>
     </div>
 
-    <div class="flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
+    <div class="rodape-form flex justify-end gap-3 border-t border-slate-100 px-6 py-4">
       <a routerLink="/estoque/movimentacoes" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</a>
       <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
         {{ salvando() ? 'Registrando...' : 'Registrar ' + rotuloTipo[tipo()].toLowerCase() }}

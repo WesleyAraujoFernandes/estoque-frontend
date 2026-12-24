@@ -1,5 +1,5 @@
 <div class="mx-auto max-w-4xl">
-  <a routerLink="/cadastros/perfis" class="text-sm text-slate-500 hover:text-slate-800">← Perfis de acesso</a>
+  <a routerLink="/cadastros/perfis" class="inline-block text-sm text-slate-500 hover:text-slate-800 max-lg:py-2">← Perfis de acesso</a>
   <h1 class="mt-3 text-2xl font-semibold text-slate-900">{{ perfil()?.admin ? 'Perfil de administrador' : edicao() ? 'Editar perfil' : 'Novo perfil' }}</h1>
   <p class="mt-1 text-sm text-slate-500">
     @if (perfil()?.admin) {
@@ -18,7 +18,7 @@
   } @else if (secoes().length) {
     <form class="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
       <fieldset class="contents" [disabled]="perfil()?.admin">
-        <div class="grid gap-5 p-6 sm:grid-cols-2">
+        <div class="grid gap-5 p-4 sm:p-6 sm:grid-cols-2">
           <div>
             <label for="nome" class="block text-sm font-medium text-slate-700">Nome</label>
             <input id="nome" formControlName="nome" maxlength="50" autocomplete="off" placeholder="Ex.: Caixa" class="campo mt-1" [class.campo-erro]="erroNome()" />
@@ -81,7 +81,7 @@
         </div>
       </fieldset>
 
-      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
+      <div class="rodape-form flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-6 py-4">
         @if (perfil(); as p) {
           @if (!p.admin && p.usuarios) {
             <p class="mr-auto text-xs text-slate-500">Vale na hora para {{ p.usuarios === 1 ? '1 usuário' : p.usuarios + ' usuários' }} com este perfil.</p>
@@ -98,7 +98,7 @@
 
     @if (perfil(); as p) {
       @if (!p.admin) {
-        <section class="mt-6 rounded-xl border border-red-200 bg-white p-6 shadow-sm">
+        <section class="mt-6 rounded-xl border border-red-200 bg-white p-4 sm:p-6 shadow-sm">
           <h2 class="text-base font-semibold text-slate-900">Excluir perfil</h2>
           @if (p.usuarios) {
             <p class="mt-1 text-sm text-slate-500">
