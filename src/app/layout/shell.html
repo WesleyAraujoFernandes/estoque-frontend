@@ -107,6 +107,9 @@
               @if (recebeAvisos()) {
                 <a role="menuitem" routerLink="/conta/avisos" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Avisos de estoque baixo</a>
               }
+              @if (podeInstalar()) {
+                <button role="menuitem" type="button" (click)="instalar()" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Instalar aplicativo</button>
+              }
               <button role="menuitem" type="button" (click)="alterarSenha()" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Alterar senha</button>
               <button role="menuitem" type="button" (click)="sair()" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                 Sair
@@ -117,6 +120,15 @@
       }
     </div>
   </header>
+
+  @if (versaoNova()) {
+    <div class="border-b border-sky-200 bg-sky-50" role="status">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 text-sm sm:px-6">
+        <p class="text-sky-900"><strong>O sistema foi atualizado.</strong> Termine o que estiver preenchendo e toque em Atualizar.</p>
+        <button type="button" (click)="atualizarSistema()" class="shrink-0 rounded-md bg-sky-700 px-4 py-2 font-semibold text-white hover:bg-sky-800 max-lg:h-11">Atualizar</button>
+      </div>
+    </div>
+  }
 
   @if (avisoPendente(); as a) {
     <div class="border-b border-amber-200 bg-amber-50" role="status">
