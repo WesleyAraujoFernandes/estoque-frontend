@@ -76,7 +76,7 @@
 <!-- Tabela -->
 <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
   <div class="overflow-x-auto" [class.opacity-60]="carregando() && grupos().length > 0">
-    <table class="min-w-full divide-y divide-slate-200 text-sm">
+    <table appCartoes="1" class="min-w-full divide-y divide-slate-200 text-sm">
       <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
         <tr>
           <th class="px-4 py-3">Data</th>
@@ -129,7 +129,7 @@
                     (click)="alternar(g)"
                     [attr.aria-expanded]="!!aberto"
                     [attr.aria-label]="(aberto ? 'Fechar' : 'Ver') + ' as ' + g.movimentacoes + ' movimentações de ' + g.produtoNome"
-                    class="block w-full text-right text-xs font-medium text-emerald-700 hover:text-emerald-900"
+                    class="block w-full text-right max-md:py-2 max-md:text-left text-xs font-medium text-emerald-700 hover:text-emerald-900"
                   >
                     {{ g.movimentacoes | number }} movimentações {{ aberto ? '▴' : '▾' }}
                   </button>
@@ -225,7 +225,7 @@
       type="button"
       (click)="abrirCancelamento(m)"
       [attr.aria-label]="'Cancelar compra de ' + m.produtoNome + ' de ' + m.fornecedorNome"
-      class="block w-full text-right text-xs text-slate-400 hover:text-red-700"
+      class="block w-full text-right text-xs text-slate-400 hover:text-red-700 max-md:py-2 max-md:text-left max-md:text-slate-500"
     >
       Cancelar compra
     </button>

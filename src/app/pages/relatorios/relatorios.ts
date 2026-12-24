@@ -20,6 +20,7 @@ import {
 import { TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
 import { GraficoBarras, PontoGrafico } from '../../shared/grafico-barras';
 import { AuthService } from '../../core/auth/auth.service';
+import { Cartoes } from '../../shared/cartoes';
 
 export type AbaRelatorio = 'vendas' | 'produtos' | 'estoque' | 'compras' | 'cancelamentos';
 
@@ -93,7 +94,7 @@ function porPeriodo(dias: { data: string; quantidade: number; valor: number }[])
  */
 @Component({
   selector: 'app-relatorios',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink, RouterLinkActive, GraficoBarras],
+  imports: [Cartoes, CurrencyPipe, DatePipe, DecimalPipe, RouterLink, RouterLinkActive, GraficoBarras],
   templateUrl: './relatorios.html',
 })
 export class Relatorios {

@@ -3,10 +3,11 @@ import { RouterLink } from '@angular/router';
 
 import { mensagemDeErro } from '../../core/http-erro';
 import { Perfil, PerfisService } from '../../core/perfis/perfis.service';
+import { Cartoes } from '../../shared/cartoes';
 
 @Component({
   selector: 'app-perfis-lista',
-  imports: [RouterLink],
+  imports: [Cartoes, RouterLink],
   templateUrl: './perfis-lista.html',
 })
 export class PerfisLista {

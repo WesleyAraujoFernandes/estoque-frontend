@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { ComandaResumo, ComandasService, FiltroEncerradas, ROTULO_STATUS, TipoComanda } from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
+import { Cartoes } from '../../shared/cartoes';
 
 /** Data de hoje (AAAA-MM-DD) no fuso do navegador. */
 function hoje(): string {
@@ -16,7 +17,7 @@ function hoje(): string {
 /** Histórico de comandas fechadas e canceladas (aba do painel). Começa mostrando as de hoje. */
 @Component({
   selector: 'app-comandas-historico',
-  imports: [RouterLink, DatePipe, CurrencyPipe],
+  imports: [Cartoes, RouterLink, DatePipe, CurrencyPipe],
   template: `
     <div class="mt-6 flex flex-wrap items-center gap-3">
       <input
@@ -72,7 +73,7 @@ function hoje(): string {
 
     <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div class="overflow-x-auto" [class.opacity-60]="carregando() && comandas().length > 0">
-        <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <table appCartoes class="min-w-full divide-y divide-slate-200 text-sm">
           <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
             <tr>
               <th class="px-4 py-3">Comanda</th>

@@ -8,6 +8,7 @@ import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
 import { Produto, ProdutosService } from '../../core/produtos/produtos.service';
 import { TipoProduto, TiposProdutoService } from '../../core/tipos-produto/tipos-produto.service';
+import { Cartoes } from '../../shared/cartoes';
 
 type FiltroStatus = 'todos' | 'ativos' | 'inativos';
 
@@ -15,7 +16,7 @@ const TAMANHO_PAGINA = 20;
 
 @Component({
   selector: 'app-produtos-lista',
-  imports: [RouterLink, CurrencyPipe, DecimalPipe],
+  imports: [Cartoes, RouterLink, CurrencyPipe, DecimalPipe],
   templateUrl: './produtos-lista.html',
 })
 export class ProdutosLista {

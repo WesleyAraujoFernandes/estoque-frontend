@@ -20,6 +20,7 @@ import { mensagemDeErro } from '../../core/http-erro';
 import { Pagina } from '../../core/models/comum.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { AlertaReposicaoService } from '../../core/produtos/alerta-reposicao.service';
+import { Cartoes } from '../../shared/cartoes';
 
 const TAMANHO_PAGINA = 20;
 const ESPERA_BUSCA_MS = 300;
@@ -35,7 +36,7 @@ type Ordenacao = keyof typeof ORDENACOES;
 /** /estoque/alertas: consulta e configuração dos alertas de estoque (ADMIN e GERENTE). */
 @Component({
   selector: 'app-alertas-lista',
-  imports: [DatePipe, RouterLink],
+  imports: [Cartoes, DatePipe, RouterLink],
   templateUrl: './alertas-lista.html',
 })
 export class AlertasLista {

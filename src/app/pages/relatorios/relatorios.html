@@ -219,9 +219,9 @@
 
         <!-- Tabela (versão em texto do gráfico) -->
         @if (v.comandas > 0) {
-          <section class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Vendas por {{ porMes() ? 'mês' : 'dia' }}</h2>
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-5 py-2">{{ porMes() ? 'Mês' : 'Dia' }}</th>
@@ -282,7 +282,7 @@
 
         <section class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           @if (r.produtos.length) {
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="1" class="min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2 text-right">#</th>
@@ -356,7 +356,7 @@
 
         <section class="mt-4 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           @if (r.itens.length) {
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes class="min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Produto</th>
@@ -469,7 +469,7 @@
         @if (r.itens.length) {
           <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Preço por produto</h2>
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Produto</th>
@@ -513,7 +513,7 @@
 
           <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
             <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Compras do período</h2>
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="1" class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Quando</th>
@@ -582,7 +582,7 @@
         <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Comandas canceladas</h2>
           @if (r.comandas.length) {
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="1" class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Quando</th>
@@ -619,7 +619,7 @@
         <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Itens cancelados ou diminuídos em comandas</h2>
           @if (r.itensRetirados.length) {
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="2" class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Quando</th>
@@ -656,7 +656,7 @@
         <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Ajustes de estoque</h2>
           @if (r.ajustes.length) {
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="1" class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Quando</th>
@@ -692,7 +692,7 @@
         <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
           <h2 class="px-5 pt-4 text-base font-semibold text-slate-900">Compras canceladas</h2>
           @if (r.compras.length) {
-            <table class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
+            <table appCartoes="1" class="mt-2 min-w-full divide-y divide-slate-200 text-sm">
               <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" class="px-4 py-2">Quando</th>
