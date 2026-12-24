@@ -75,6 +75,9 @@ export class Shell {
     })).filter((s) => s.itens.length > 0 || s.vazio),
   );
 
+  /** Atalhos da barra de baixo (celular e tablet em pé). */
+  protected readonly atalhos = computed(() => this.secoes().flatMap((s) => s.itens.filter((i) => i.barra)));
+
   constructor() {
     this.alerta.iniciar();
     inject(DestroyRef).onDestroy(() => this.alerta.parar());

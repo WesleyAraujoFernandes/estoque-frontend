@@ -17,6 +17,7 @@ import { mensagemDeErro } from '../../core/http-erro';
 import { ComandasHistorico } from './comandas-historico';
 import { AuthService } from '../../core/auth/auth.service';
 import { Pode } from '../../core/auth/pode.directive';
+import { irParaTopo, telaPequena } from '../../shared/tela';
 
 /** Atualiza o painel sozinho: várias pessoas atendem ao mesmo tempo. */
 const INTERVALO_ATUALIZACAO_MS = 20_000;
@@ -45,6 +46,9 @@ export class ComandasPainel {
   protected readonly podeAbrir = computed(() => this.auth.pode('COMANDAS_INCLUIR'));
   /** Comanda com o registro de atendimento em andamento. */
   protected readonly registrando = signal<number | null>(null);
+  protected readonly telaPequena = telaPequena;
+  /** Até quando ignorar toques em "Atendi a mesa" (ver registrarAtendimento). */
+  private toquesLiberadosEm = 0;
   protected readonly minutosAtencao = MINUTOS_ATENCAO;
   protected readonly minutosUrgente = MINUTOS_URGENTE;
 
@@ -63,8 +67,12 @@ export class ComandasPainel {
 
   protected readonly filtradas = computed(() => {
     const termo = normalizar(this.busca());
-    if (!termo) return this.abertas();
-    return this.abertas().filter(
+    // No celular, quem espera há mais tempo vem primeiro; no computador, a ordem do servidor.
+    const lista = telaPequena()
+      ? [...this.abertas()].sort((a, b) => Date.parse(a.ultimoAtendimentoEm) - Date.parse(b.ultimoAtendimentoEm))
+      : this.abertas();
+    if (!termo) return lista;
+    return lista.filter(
       (c) =>
         String(c.numero).startsWith(termo) ||
         normalizar(c.mesa ?? '').includes(termo) ||
@@ -96,7 +104,12 @@ export class ComandasPainel {
       if (this.aba() === 'abertas' && !document.hidden) this.carregar(true);
     }, INTERVALO_ATUALIZACAO_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
-    setTimeout(() => this.campoBusca()?.nativeElement.focus());
+    this.focarBusca();
+  }
+
+  /** No celular não: abriria o teclado por cima dos cartões. */
+  private focarBusca(): void {
+    if (!telaPequena()) setTimeout(() => this.campoBusca()?.nativeElement.focus());
   }
 
   /** silencioso: atualização automática, sem esqueleto de carregamento. aviso: erro a manter na tela. */
@@ -142,7 +155,8 @@ export class ComandasPainel {
     this.formAbrir.reset({ numero: numero ?? this.sugerirNumero(), mesa: '', cliente: '', garcomId: null });
     this.carregarGarcons();
     this.abrindo.set(true);
-    setTimeout(() => this.campoMesa()?.nativeElement.focus());
+    irParaTopo();
+    setTimeout(() => this.campoMesa()?.nativeElement.focus({ preventScroll: telaPequena() }));
   }
 
   private carregarGarcons(): void {
@@ -157,7 +171,7 @@ export class ComandasPainel {
 
   protected cancelarAbrir(): void {
     this.abrindo.set(false);
-    setTimeout(() => this.campoBusca()?.nativeElement.focus());
+    this.focarBusca();
   }
 
   protected abrir(): void {
@@ -202,10 +216,13 @@ export class ComandasPainel {
 
   /** Botão "Atendi a mesa": zera o tempo mesmo sem pedido. */
   protected registrarAtendimento(c: ComandaResumo): void {
+    if (Date.now() < this.toquesLiberadosEm) return;
     this.registrando.set(c.id);
     this.service.registrarAtendimento(c.id).subscribe({
       next: ({ ultimoAtendimentoEm }) => {
         this.agora.set(Date.now());
+        // No celular o cartão muda de lugar: um toque repetido cairia em outra mesa.
+        if (telaPequena()) this.toquesLiberadosEm = Date.now() + 700;
         this.abertas.update((lista) => lista.map((x) => (x.id === c.id ? { ...x, ultimoAtendimentoEm } : x)));
         this.erro.set(null);
         this.registrando.set(null);

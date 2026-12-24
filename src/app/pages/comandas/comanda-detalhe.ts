@@ -18,6 +18,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Produto } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
+import { irParaTopo, telaPequena } from '../../shared/tela';
 import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from './fechamento-comanda';
 
 const PAINEL = '/comandas';
@@ -42,6 +43,7 @@ export class ComandaDetalhe {
   protected readonly rotuloForma = ROTULO_FORMA;
   protected readonly rotuloStatus = ROTULO_STATUS;
   protected readonly rotulo = rotuloComanda;
+  protected readonly telaPequena = telaPequena;
 
   protected readonly comanda = signal<Comanda | null>(null);
   protected readonly carregando = signal(true);
@@ -98,6 +100,8 @@ export class ComandaDetalhe {
 
   // ---------- Fechamento ----------
   protected readonly painel = signal<'resumo' | 'fechar' | 'cancelar'>('resumo');
+  /** Fechando ou cancelando uma comanda aberta: no celular, só essa parte aparece. */
+  protected readonly encerrando = computed(() => this.comanda()?.status === 'ABERTA' && this.painel() !== 'resumo');
 
   // ---------- Cancelamento ----------
   protected readonly motivoCancelamento = signal('');
@@ -210,7 +214,7 @@ export class ComandaDetalhe {
   protected escolherProduto(p: Produto | null): void {
     this.produto.set(p);
     this.erroItem.set(null);
-    if (p) {
+    if (p && !telaPequena()) {
       // Produto escolhido: vai direto para a quantidade (Enter lança).
       setTimeout(() => {
         const campo = this.campoQuantidade()?.nativeElement;
@@ -305,6 +309,13 @@ export class ComandaDetalhe {
 
   protected abrirFechamento(): void {
     this.painel.set('fechar');
+    irParaTopo();
+  }
+
+  protected abrirCancelamento(): void {
+    this.erroCancelar.set(null);
+    this.painel.set('cancelar');
+    irParaTopo();
   }
 
   /** Usado pelo painel de pagamento. */

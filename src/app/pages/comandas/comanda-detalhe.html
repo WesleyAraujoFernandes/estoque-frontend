@@ -1,4 +1,4 @@
-<a routerLink="/comandas" class="text-sm text-slate-500 hover:text-slate-800">← Comandas</a>
+<a routerLink="/comandas" class="inline-block text-sm max-lg:py-2 text-slate-500 hover:text-slate-800">← Comandas</a>
 
 @if (erro(); as m) {
   <div class="mt-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{{ m }}</div>
@@ -8,7 +8,7 @@
   <div class="mt-4 h-96 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
 } @else if (comanda(); as c) {
   <!-- Cabeçalho -->
-  <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+  <div class="mt-1 flex flex-wrap items-start lg:mt-3 justify-between gap-4">
     <div>
       <div class="flex items-center gap-3">
         <h1 class="text-3xl font-bold tracking-tight text-slate-900">{{ rotulo(c) }}</h1>
@@ -38,13 +38,13 @@
       @if (c.observacao) { <p class="mt-1 text-sm text-slate-500">{{ c.observacao }}</p> }
     </div>
     @if (c.status === 'ABERTA' && podeAlterar() && !editando()) {
-      <div class="flex flex-wrap gap-2">
+      <div class="flex flex-wrap gap-2 max-lg:w-full">
         <button type="button" (click)="registrarAtendimento()" [disabled]="registrando()" title="Zera o tempo sem atendimento, mesmo sem pedido novo"
-          class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+          class="max-lg:h-11 max-lg:flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
           {{ registrando() ? 'Registrando...' : 'Atendi a mesa' }}
         </button>
-        <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          Editar número, mesa, cliente ou garçom
+        <button type="button" (click)="editarIdentificacao()" class="max-lg:h-11 max-lg:px-6 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          Editar<span class="max-lg:sr-only"> número, mesa, cliente ou garçom</span>
         </button>
       </div>
     }
@@ -94,13 +94,13 @@
     </form>
   }
 
-  <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
+  <div class="mt-4 grid gap-6 max-lg:pb-20 lg:mt-6 lg:grid-cols-[1fr_22rem]">
     <!-- ================= Coluna principal: itens ================= -->
-    <div class="min-w-0">
+    <div class="min-w-0" [class]="encerrando() ? 'max-lg:hidden' : ''">
       @if (c.status === 'ABERTA' && podeAlterar()) {
         <form class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm" [formGroup]="formItem" (ngSubmit)="lancar()" novalidate>
-          <div class="grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
-            <div>
+          <div class="grid grid-cols-[10rem_1fr] items-end gap-3 sm:grid-cols-[1fr_9rem_auto]">
+            <div class="max-sm:col-span-2">
               <label for="produto" class="block text-sm font-medium text-slate-700">Produto</label>
               <div class="mt-1">
                 <app-seletor-produto
@@ -109,14 +109,14 @@
                   (produtoChange)="escolherProduto($event)"
                   [somenteAtivos]="true"
                   [mostrarPreco]="true"
-                  placeholder="Buscar por nome ou SKU (Enter escolhe)"
+                  [placeholder]="telaPequena() ? 'Buscar por nome ou SKU' : 'Buscar por nome ou SKU (Enter escolhe)'"
                 />
               </div>
             </div>
             <div>
               <label for="quantidade" class="block text-sm font-medium text-slate-700">Qtd.</label>
-              <div class="mt-1 flex">
-                <button type="button" (click)="alterarQuantidade(-1)" class="rounded-l-md border border-r-0 border-slate-300 px-3 text-lg text-slate-600 hover:bg-slate-50" aria-label="Diminuir">−</button>
+              <div class="mt-1 flex max-lg:h-11">
+                <button type="button" (click)="alterarQuantidade(-1)" class="rounded-l-md border border-r-0 border-slate-300 px-3 text-lg text-slate-600 max-lg:px-4 hover:bg-slate-50" aria-label="Diminuir">−</button>
                 <input
                   #campoQuantidade
                   id="quantidade"
@@ -125,15 +125,15 @@
                   min="1"
                   max="9999"
                   formControlName="quantidade"
-                  class="w-full min-w-0 border border-slate-300 px-2 py-2 text-center text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                  class="w-full min-w-0 border border-slate-300 px-2 py-2 text-center text-base outline-none lg:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
                 />
-                <button type="button" (click)="alterarQuantidade(1)" class="rounded-r-md border border-l-0 border-slate-300 px-3 text-lg text-slate-600 hover:bg-slate-50" aria-label="Aumentar">+</button>
+                <button type="button" (click)="alterarQuantidade(1)" class="rounded-r-md border border-l-0 border-slate-300 px-3 text-lg text-slate-600 max-lg:px-4 hover:bg-slate-50" aria-label="Aumentar">+</button>
               </div>
             </div>
-            <button type="submit" [disabled]="lancando() || !produto()" class="rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
+            <button type="submit" [disabled]="lancando() || !produto()" class="max-lg:h-11 rounded-md bg-emerald-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60">
               {{ lancando() ? 'Lançando...' : 'Lançar' }}
             </button>
-            <div class="sm:col-span-3">
+            <div class="col-span-2 sm:col-span-3">
               <label for="obsItem" class="sr-only">Observação do item</label>
               <input id="obsItem" formControlName="observacao" maxlength="200" placeholder="Observação do item (opcional): sem gelo, bem passado..." class="campo" />
             </div>
@@ -158,25 +158,27 @@
         </div>
         <ul class="divide-y divide-slate-100">
           @for (i of itensAtivos(); track i.id) {
-            <li class="flex items-start gap-3 px-4 py-3 text-sm">
+            <li class="flex items-start gap-3 px-4 py-3 text-sm max-lg:flex-wrap">
               @if (c.status === 'ABERTA' && podeAlterar()) {
                 <!-- Quantidade com + e − -->
-                <div class="flex shrink-0 items-center rounded-md border border-slate-300" [class.opacity-60]="alterandoItem() === i.id">
+                <div class="shrink-0 max-lg:order-last max-lg:basis-full" [class.opacity-60]="alterandoItem() === i.id">
+                <div class="inline-flex items-center rounded-md border border-slate-300">
                   <button
                     type="button"
                     (click)="alterarQuantidadeItem(i, -1)"
                     [disabled]="alterandoItem() !== null"
-                    class="px-2.5 py-1 text-base leading-none text-slate-600 hover:bg-slate-50 hover:text-red-700"
+                    class="px-2.5 py-1 text-base leading-none max-lg:h-11 max-lg:w-12 max-lg:text-xl text-slate-600 hover:bg-slate-50 hover:text-red-700"
                     [attr.aria-label]="'Diminuir ' + i.produtoNome"
                   >−</button>
-                  <span class="min-w-8 text-center font-semibold text-slate-900">{{ i.quantidade }}</span>
+                  <span class="inline-block min-w-8 text-center font-semibold text-slate-900">{{ i.quantidade }}</span>
                   <button
                     type="button"
                     (click)="alterarQuantidadeItem(i, 1)"
                     [disabled]="alterandoItem() !== null"
-                    class="px-2.5 py-1 text-base leading-none text-slate-600 hover:bg-slate-50 hover:text-emerald-700"
+                    class="px-2.5 py-1 text-base leading-none max-lg:h-11 max-lg:w-12 max-lg:text-xl text-slate-600 hover:bg-slate-50 hover:text-emerald-700"
                     [attr.aria-label]="'Aumentar ' + i.produtoNome"
                   >+</button>
+                </div>
                 </div>
               } @else {
                 <span class="w-10 shrink-0 pt-0.5 text-right font-semibold text-slate-900">{{ i.quantidade }}×</span>
@@ -197,12 +199,12 @@
                 <p class="font-semibold text-slate-900">{{ i.total | currency: 'BRL' }}</p>
                 @if (c.status === 'ABERTA' && podeAlterar()) {
                   @if (confirmandoCancelarItem() === i.id) {
-                    <span class="mt-1 inline-flex gap-2 text-xs">
+                    <span class="mt-1 inline-flex gap-2 text-xs max-lg:gap-4 max-lg:py-2 max-lg:text-sm">
                       <button type="button" (click)="cancelarItem(i)" [disabled]="cancelandoItem()" class="font-semibold text-red-700 hover:text-red-900">Cancelar item</button>
                       <button type="button" (click)="confirmandoCancelarItem.set(null)" class="text-slate-500 hover:text-slate-800">Manter</button>
                     </span>
                   } @else {
-                    <button type="button" (click)="confirmandoCancelarItem.set(i.id)" class="mt-1 text-xs text-slate-400 hover:text-red-700">Cancelar</button>
+                    <button type="button" (click)="confirmandoCancelarItem.set(i.id)" class="mt-1 text-xs text-slate-400 hover:text-red-700 max-lg:-mr-2 max-lg:p-2 max-lg:text-slate-500">Cancelar</button>
                   }
                 }
               </div>
@@ -315,7 +317,9 @@
           }
         }
       } @else if (painel() === 'resumo') {
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm max-lg:p-2" [class]="podeAlterar() ? '' : 'max-lg:!p-5'">
+          <!-- No celular, o total e "Fechar conta" ficam no rodapé -->
+          <div [class]="podeAlterar() ? 'max-lg:hidden' : ''">
           <p class="text-sm text-slate-500">Subtotal</p>
           <p class="text-3xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
           @if (podeAlterar()) {
@@ -328,8 +332,9 @@
             Fechar conta
           </button>
           }
+          </div>
           @if (podeCancelar()) {
-          <button type="button" (click)="painel.set('cancelar'); erroCancelar.set(null)" class="mt-2 w-full rounded-md px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-red-700">
+          <button type="button" (click)="abrirCancelamento()" class="w-full max-lg:py-3 lg:mt-2 rounded-md px-4 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-red-700">
             Cancelar comanda
           </button>
           }
@@ -366,4 +371,16 @@
       }
     </aside>
   </div>
+
+  @if (c.status === 'ABERTA' && podeAlterar() && painel() === 'resumo' && !editando()) {
+    <div class="fixed inset-x-0 bottom-16 z-20 flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgb(0_0_0/0.06)] sm:px-6 lg:hidden">
+      <div>
+        <p class="text-xs text-slate-500">{{ quantidadeItens() }} {{ quantidadeItens() === 1 ? 'unidade' : 'unidades' }}</p>
+        <p class="text-xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
+      </div>
+      <button type="button" (click)="abrirFechamento()" [disabled]="!itensAtivos().length" class="h-11 rounded-md bg-slate-900 px-6 text-sm font-semibold text-white shadow-sm disabled:opacity-50">
+        Fechar conta
+      </button>
+    </div>
+  }
 }
