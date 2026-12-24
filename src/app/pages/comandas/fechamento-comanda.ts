@@ -40,7 +40,7 @@ interface LinhaPagamento {
     <div class="flex items-center justify-between">
       <h2 class="text-base font-semibold text-slate-900">{{ titulo() }}</h2>
       @if (mostrarVoltar()) {
-        <button type="button" (click)="voltar.emit()" class="text-sm text-slate-500 hover:text-slate-800">Voltar</button>
+        <button type="button" (click)="voltar.emit()" class="text-sm text-slate-500 hover:text-slate-800 max-lg:-my-2 max-lg:-mr-2 max-lg:h-11 max-lg:px-3 max-lg:font-medium">Voltar</button>
       }
     </div>
 
@@ -50,7 +50,7 @@ interface LinhaPagamento {
       <div class="flex items-center justify-between">
         <dt>
           <label class="inline-flex cursor-pointer items-center gap-2 text-slate-700">
-            <input type="checkbox" [checked]="taxaServico()" (change)="alternarTaxa($event)" class="h-4 w-4 accent-emerald-600" />
+            <input type="checkbox" [checked]="taxaServico()" (change)="alternarTaxa($event)" class="h-4 w-4 accent-emerald-600 max-lg:h-6 max-lg:w-6" />
             Taxa de serviço (10%)
           </label>
         </dt>
@@ -62,7 +62,7 @@ interface LinhaPagamento {
         <dd>
           <input [id]="'desconto-' + idCampos()" type="number" inputmode="decimal" min="0" step="0.01" [value]="desconto() ?? ''"
             (input)="desconto.set(numero($event))"
-            class="w-28 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+            class="w-28 rounded-md border border-slate-300 px-2 py-1 text-right text-base outline-none max-lg:h-11 lg:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
         </dd>
       </div>
       <div class="flex justify-between border-t border-slate-100 pt-2 text-lg font-bold"><dt>Total</dt><dd>{{ total() | currency: 'BRL' }}</dd></div>
@@ -72,7 +72,7 @@ interface LinhaPagamento {
         <dd class="flex items-center gap-2">
           <input [id]="'pessoas-' + idCampos()" type="number" inputmode="numeric" min="1" max="99" [value]="pessoas()"
             (input)="definirPessoas($event)"
-            class="w-16 rounded-md border border-slate-300 px-2 py-1 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+            class="w-16 rounded-md border border-slate-300 px-2 py-1 text-right text-base outline-none max-lg:h-11 lg:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
           <span class="text-xs">pessoa(s)</span>
         </dd>
       </div>
@@ -86,9 +86,9 @@ interface LinhaPagamento {
 
     <!-- Pagamentos -->
     <h3 class="mt-5 text-xs font-semibold uppercase tracking-wide text-slate-500">Pagamento</h3>
-    <div class="mt-2 grid grid-cols-4 gap-1.5">
+    <div class="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-1.5">
       @for (f of formas; track f) {
-        <button type="button" (click)="adicionarPagamento(f)" class="rounded-md border border-slate-300 px-1 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50">
+        <button type="button" (click)="adicionarPagamento(f)" class="rounded-md border border-slate-300 px-1 py-1.5 text-xs font-medium max-lg:h-11 max-lg:text-sm text-slate-700 hover:border-emerald-500 hover:bg-emerald-50">
           + {{ rotuloForma[f] }}
         </button>
       }
@@ -97,13 +97,13 @@ interface LinhaPagamento {
       @for (p of pagamentos(); track $index; let i = $index) {
         <li class="flex items-center gap-2">
           <select (change)="alterarPagamento(i, { forma: $any(texto($event)) })" aria-label="Forma de pagamento"
-            class="rounded-md border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-emerald-500">
+            class="rounded-md border border-slate-300 px-2 py-1.5 text-base outline-none focus:border-emerald-500 max-lg:h-11 lg:text-sm">
             @for (f of formas; track f) { <option [value]="f" [selected]="f === p.forma">{{ rotuloForma[f] }}</option> }
           </select>
           <input type="number" inputmode="decimal" min="0.01" step="0.01" [value]="p.valor ?? ''"
             (input)="alterarPagamento(i, { valor: numero($event) })" aria-label="Valor"
-            class="w-full min-w-0 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
-          <button type="button" (click)="removerPagamento(i)" class="px-1 text-slate-400 hover:text-red-700" aria-label="Remover pagamento">✕</button>
+            class="w-full min-w-0 rounded-md border border-slate-300 px-2 py-1.5 text-right text-base outline-none max-lg:h-11 lg:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200" />
+          <button type="button" (click)="removerPagamento(i)" class="px-1 text-slate-400 hover:text-red-700 max-lg:h-11 max-lg:px-3" aria-label="Remover pagamento">✕</button>
         </li>
       }
     </ul>
@@ -128,7 +128,7 @@ interface LinhaPagamento {
       type="button"
       (click)="fechar()"
       [disabled]="!podeFechar()"
-      class="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+      class="mt-4 w-full rounded-md bg-emerald-600 px-4 py-2.5 max-lg:h-12 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
     >
       {{ fechando() ? 'Enviando...' : rotuloBotao() + ' · ' + (total() | currency: 'BRL') }}
     </button>

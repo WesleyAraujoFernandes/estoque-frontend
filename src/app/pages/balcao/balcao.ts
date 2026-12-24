@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { Comanda, ComandasService, FechamentoComanda } from '../../core/comandas/comandas.service';
 import { Produto } from '../../core/produtos/produtos.service';
 import { SeletorProduto } from '../../shared/seletor-produto';
+import { irParaTopo, telaPequena } from '../../shared/tela';
 import { FechamentoComanda as PainelPagamento, mensagemComandaFechada } from '../comandas/fechamento-comanda';
 
 interface LinhaVenda {
@@ -32,6 +33,9 @@ export class Balcao {
   protected readonly itens = signal<LinhaVenda[]>([]);
   protected readonly cliente = signal('');
   protected readonly erroItem = signal<string | null>(null);
+  protected readonly telaPequena = telaPequena;
+  /** No celular, os itens e o pagamento aparecem um de cada vez. */
+  protected readonly pagando = signal(false);
 
   /** Muda a cada venda concluída: recria o painel de pagamento zerado. */
   protected readonly chaveVenda = signal(0);
@@ -64,7 +68,7 @@ export class Balcao {
   protected escolherProduto(p: Produto | null): void {
     this.produto.set(p);
     this.erroItem.set(null);
-    if (p) {
+    if (p && !telaPequena()) {
       // Produto escolhido: vai para a quantidade (Enter adiciona).
       setTimeout(() => {
         const campo = this.campoQuantidade()?.nativeElement;
@@ -121,7 +125,13 @@ export class Balcao {
     this.itens.update((ls) => ls.filter((l) => l !== linha));
   }
 
+  protected mostrarPagamento(mostrar: boolean): void {
+    this.pagando.set(mostrar);
+    irParaTopo();
+  }
+
   protected limpar(): void {
+    this.mostrarPagamento(false);
     this.itens.set([]);
     this.cliente.set('');
     this.produto.set(null);

@@ -11,6 +11,8 @@ export interface ItemMenu {
   soAdmin?: boolean;
   /** Mostra ao lado do item o indicador discreto de produtos a repor. */
   alertaReposicao?: boolean;
+  /** Aparece também na barra de baixo, no celular. */
+  barra?: boolean;
   /** Mostra ao lado do item a quantidade de alertas em aberto. */
   contadorAlertas?: boolean;
 }
@@ -72,12 +74,12 @@ const ICONE = {
  * (e a rota correspondente em app.routes.ts, com o mesmo podeGuard).
  */
 export const MENU: SecaoMenu[] = [
-  { itens: [{ rotulo: 'Início', rota: '/inicio', icone: ICONE.inicio }] },
+  { itens: [{ rotulo: 'Início', rota: '/inicio', icone: ICONE.inicio, barra: true }] },
   {
     titulo: 'Atendimento',
     itens: [
-      { rotulo: 'Comandas', rota: '/comandas', acesso: 'COMANDAS_CONSULTAR', icone: ICONE.comandas },
-      { rotulo: 'Balcão', rota: '/balcao', acesso: 'COMANDAS_INCLUIR', icone: ICONE.balcao },
+      { rotulo: 'Comandas', rota: '/comandas', acesso: 'COMANDAS_CONSULTAR', icone: ICONE.comandas, barra: true },
+      { rotulo: 'Balcão', rota: '/balcao', acesso: 'COMANDAS_INCLUIR', icone: ICONE.balcao, barra: true },
     ],
   },
   {

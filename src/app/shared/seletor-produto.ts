@@ -3,6 +3,7 @@ import { Component, DestroyRef, ElementRef, inject, input, model, signal, viewCh
 import { Subscription } from 'rxjs';
 
 import { Produto, ProdutosService } from '../core/produtos/produtos.service';
+import { telaPequena } from './tela';
 
 /**
  * Campo para escolher um produto pesquisando por nome ou SKU.
@@ -23,7 +24,7 @@ import { Produto, ProdutosService } from '../core/produtos/produtos.service';
             </p>
           }
         </div>
-        <button type="button" (click)="limpar()" class="shrink-0 text-sm font-medium text-emerald-700 hover:text-emerald-900">
+        <button type="button" (click)="limpar()" class="shrink-0 text-sm font-medium text-emerald-700 max-lg:py-2 max-lg:pl-3 hover:text-emerald-900">
           {{ compacto() ? '✕' : 'Trocar' }}
         </button>
       </div>
@@ -42,7 +43,7 @@ import { Produto, ProdutosService } from '../core/produtos/produtos.service';
           autocomplete="off"
           role="combobox"
           [attr.aria-expanded]="aberto()"
-          class="w-full rounded-md border bg-white px-3 py-2 text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+          class="w-full scroll-mt-28 rounded-md border bg-white px-3 py-2 text-base max-lg:h-11 lg:text-sm shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
           [class]="invalido() ? 'border-red-400' : 'border-slate-300'"
         />
         @if (aberto() && (resultados().length || buscando() || texto())) {
@@ -56,7 +57,7 @@ import { Produto, ProdutosService } from '../core/produtos/produtos.service';
                 [attr.aria-selected]="i === destaque()"
                 (mousedown)="$event.preventDefault(); escolher(p)"
                 (mouseenter)="destaque.set(i)"
-                class="cursor-pointer px-3 py-2"
+                class="cursor-pointer px-3 py-3 lg:py-2"
                 [class.bg-emerald-50]="i === destaque()"
               >
                 <p class="font-medium text-slate-900">{{ p.nome }}</p>
@@ -118,6 +119,8 @@ export class SeletorProduto {
   protected abrir(): void {
     this.aberto.set(true);
     if (!this.resultados().length) this.buscar();
+    // O teclado do celular cobre meia tela: sobe o campo para a lista caber.
+    if (telaPequena()) setTimeout(() => this.campo()?.nativeElement.scrollIntoView({ block: 'start' }), 300);
   }
 
   /** Espera um pouco para o clique numa opção ser processado antes de fechar. */
@@ -147,8 +150,9 @@ export class SeletorProduto {
     this.aberto.set(false);
   }
 
-  /** Põe o cursor no campo de busca (ex.: depois de lançar um item). */
+  /** Põe o cursor no campo de busca (ex.: depois de lançar um item). No celular não: abriria o teclado. */
   focar(): void {
+    if (telaPequena()) return;
     setTimeout(() => this.campo()?.nativeElement.focus());
   }
 

@@ -7,7 +7,7 @@
     *pode="'COMANDAS_INCLUIR'"
     type="button"
     (click)="mostrarAbrir()"
-    class="inline-flex items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+    class="hidden items-center gap-2 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 lg:inline-flex"
   >
     <span class="text-lg leading-none">+</span> Abrir comanda
   </button>
@@ -21,11 +21,11 @@
 }
 
 <!-- Abas -->
-<div class="mt-6 flex gap-6 border-b border-slate-200 text-sm font-medium">
+<div class="mt-3 flex gap-6 border-b border-slate-200 lg:mt-6 text-sm font-medium">
   <button
     type="button"
     (click)="aba.set('abertas'); carregar(true)"
-    class="-mb-px border-b-2 pb-2"
+    class="-mb-px border-b-2 pb-2 max-lg:pb-3 max-lg:pt-3"
     [class]="aba() === 'abertas' ? 'border-emerald-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
   >
     Abertas
@@ -34,7 +34,7 @@
   <button
     type="button"
     (click)="aba.set('encerradas')"
-    class="-mb-px border-b-2 pb-2"
+    class="-mb-px border-b-2 pb-2 max-lg:pb-3 max-lg:pt-3"
     [class]="aba() === 'encerradas' ? 'border-emerald-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'"
   >
     Fechadas e canceladas
@@ -49,7 +49,7 @@
       @if (erroAbrir(); as m) {
         <div class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ m }}</div>
       }
-      <div class="mt-4 grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[7rem_7rem_1fr_1fr_auto]">
+      <div class="mt-4 grid grid-cols-2 gap-4 sm:items-end lg:grid-cols-[7rem_7rem_1fr_1fr_auto]">
         <div>
           <label for="numero" class="block text-sm font-medium text-slate-700">Número</label>
           <input
@@ -67,11 +67,11 @@
           <label for="mesa" class="block text-sm font-medium text-slate-700">Mesa <span class="font-normal text-slate-400">(opc.)</span></label>
           <input #campoMesa id="mesa" formControlName="mesa" maxlength="20" autocomplete="off" class="campo mt-1" />
         </div>
-        <div>
+        <div class="max-sm:col-span-2">
           <label for="cliente" class="block text-sm font-medium text-slate-700">Cliente <span class="font-normal text-slate-400">(opcional)</span></label>
           <input id="cliente" formControlName="cliente" maxlength="100" autocomplete="off" class="campo mt-1" />
         </div>
-        <div>
+        <div class="max-sm:col-span-2">
           <label for="garcom" class="block text-sm font-medium text-slate-700">Garçom</label>
           <select id="garcom" formControlName="garcomId" class="campo mt-1"
             [class.campo-erro]="formAbrir.controls.garcomId.invalid && formAbrir.controls.garcomId.touched">
@@ -79,9 +79,9 @@
             @for (g of garcons(); track g.id) { <option [ngValue]="g.id">{{ g.nome }}</option> }
           </select>
         </div>
-        <div class="flex gap-2">
-          <button type="button" (click)="cancelarAbrir()" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>
-          <button type="submit" [disabled]="salvando()" class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
+        <div class="flex gap-2 max-lg:col-span-2">
+          <button type="button" (click)="cancelarAbrir()" class="max-lg:h-11 max-lg:flex-1 rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" [disabled]="salvando()" class="max-lg:h-11 max-lg:flex-1 rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-70">
             {{ salvando() ? 'Abrindo...' : 'Abrir' }}
           </button>
         </div>
@@ -97,20 +97,23 @@
     </form>
   }
 
-  <!-- Busca rápida -->
-  <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+  <!-- Busca rápida: no celular fica presa no topo, com o botão de abrir ao lado -->
+  <div class="max-lg:contents lg:mt-6 lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-3">
+    <div class="max-lg:sticky max-lg:top-16 max-lg:z-15 max-lg:-mx-4 max-lg:mt-2 max-lg:flex max-lg:gap-2 max-lg:bg-slate-50 max-lg:px-4 max-lg:py-2 lg:contents">
     <input
       #campoBusca
       type="search"
-      placeholder="Nº, mesa, cliente ou garçom — Enter para abrir"
+      [placeholder]="telaPequena() ? 'Nº, mesa, cliente...' : 'Nº, mesa, cliente ou garçom — Enter para abrir'"
       [value]="busca()"
       (input)="digitar($event)"
       (keydown.enter)="confirmarBusca()"
-      class="w-full rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 sm:w-96"
+      class="w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2.5 text-base shadow-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 lg:w-96"
       aria-label="Buscar ou abrir comanda"
     />
+    <button *pode="'COMANDAS_INCLUIR'" type="button" (click)="mostrarAbrir()" class="shrink-0 rounded-md bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm lg:hidden">+ Abrir</button>
+    </div>
     @if (abertas().length) {
-      <p class="text-sm text-slate-500">
+      <p class="text-sm text-slate-500 max-lg:mt-2">
         {{ abertas().length }} {{ abertas().length === 1 ? 'aberta' : 'abertas' }} · em aberto
         <strong class="text-slate-800">{{ totalEmAberto() | currency: 'BRL' }}</strong>
       </p>
@@ -132,13 +135,13 @@
 
   <!-- Cartões -->
   @if (carregando() && !abertas().length) {
-    <div class="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       @for (i of [1, 2, 3, 4]; track i) {
         <div class="h-32 animate-pulse rounded-xl border border-slate-200 bg-white"></div>
       }
     </div>
   } @else {
-    <div class="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       @for (c of filtradas(); track c.id) {
         <!-- O link cobre o cartão inteiro; o botão fica por cima. -->
         <div class="relative flex flex-col rounded-xl border p-4 shadow-sm transition hover:shadow" [class]="cor(c).cartao">
@@ -168,7 +171,7 @@
             [disabled]="registrando() === c.id"
             [attr.aria-label]="'Atendi a mesa: zerar o tempo da comanda ' + c.numero"
             title="Zera o tempo mesmo sem pedido novo"
-            class="relative z-10 mt-3 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            class="relative z-10 mt-3 rounded-md max-lg:min-h-11 border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
           >
             {{ registrando() === c.id ? 'Registrando...' : 'Atendi a mesa' }}
           </button>
