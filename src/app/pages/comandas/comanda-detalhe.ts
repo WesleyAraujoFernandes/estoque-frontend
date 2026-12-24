@@ -65,6 +65,9 @@ export class ComandaDetalhe {
   /** Ativos, mais o da comanda (que pode ter sido inativado durante o atendimento). */
   protected readonly garcons = signal<GarcomRef[]>([]);
 
+  /** Botão "Atendi a mesa" em andamento. */
+  protected readonly registrando = signal(false);
+
   // ---------- Lançar item ----------
   protected readonly produto = signal<Produto | null>(null);
   protected readonly lancando = signal(false);
@@ -182,6 +185,24 @@ export class ComandaDetalhe {
           this.erroIdentificacao.set(mensagemDeErro(e, 'Não foi possível salvar.'));
         },
       });
+  }
+
+  /** Visita sem pedido novo: zera o tempo sem atendimento no painel. */
+  protected registrarAtendimento(): void {
+    const c = this.comanda();
+    if (!c) return;
+    this.registrando.set(true);
+    this.erroItem.set(null);
+    this.service.registrarAtendimento(c.id).subscribe({
+      next: (atualizada) => {
+        this.comanda.set(atualizada);
+        this.registrando.set(false);
+      },
+      error: (e) => {
+        this.registrando.set(false);
+        this.erroItem.set(mensagemDeErro(e, 'Não foi possível registrar o atendimento.'));
+      },
+    });
   }
 
   // ---------- Itens ----------
