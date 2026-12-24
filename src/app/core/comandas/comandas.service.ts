@@ -92,6 +92,8 @@ export interface Comanda {
   motivoCancelamento: string | null;
   abertaEm: string;
   abertaPor: string | null;
+  /** Abertura, pedido ou visita registrada, o que for mais recente. */
+  ultimoAtendimentoEm: string;
   /** Aberta cancelada: igual ao cancelamento. Fechada: momento do fechamento. */
   encerradaEm: string | null;
   encerradaPor: string | null;
@@ -118,9 +120,28 @@ export interface ComandaResumo {
   subtotal: number | null;
   total: number | null;
   abertaEm: string;
+  /** Abertura, pedido ou visita registrada, o que for mais recente. */
+  ultimoAtendimentoEm: string;
   encerradaEm: string | null;
   /** Foi fechada e depois cancelada (itens devolvidos ao estoque). */
   estornada: boolean;
+}
+
+/** Minutos sem atendimento a partir dos quais a mesa fica amarela e vermelha no painel. */
+export const MINUTOS_ATENCAO = 30;
+export const MINUTOS_URGENTE = 60;
+
+/** Minutos completos desde um horário (zero se o relógio deste aparelho estiver atrasado). */
+export function minutosDesde(horario: string, agora: number): number {
+  return Math.max(0, Math.floor((agora - new Date(horario).getTime()) / 60_000));
+}
+
+/** "agora", "há 12 min" ou "há 1h05". */
+export function haQuantoTempo(horario: string, agora: number): string {
+  const min = minutosDesde(horario, agora);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  return `há ${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
 }
 
 export interface IdentificacaoComanda {
@@ -196,6 +217,11 @@ export class ComandasService {
 
   atualizar(id: number, dados: IdentificacaoComanda): Observable<Comanda> {
     return this.http.put<Comanda>(`${this.url}/${id}`, dados);
+  }
+
+  /** O garçom foi à mesa, mesmo sem pedido novo: zera o tempo sem atendimento. */
+  registrarAtendimento(id: number): Observable<Comanda> {
+    return this.http.post<Comanda>(`${this.url}/${id}/atendimento`, null);
   }
 
   lancarItem(id: number, produtoId: number, quantidade: number, observacao: string | null): Observable<Comanda> {

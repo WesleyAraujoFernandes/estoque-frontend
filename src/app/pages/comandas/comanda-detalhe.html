@@ -26,6 +26,7 @@
           venda no balcão {{ c.encerradaEm | date: 'dd/MM HH:mm' }}{{ c.encerradaPor ? ' por ' + c.encerradaPor : '' }}
         } @else {
           aberta {{ c.abertaEm | date: 'dd/MM HH:mm' }}{{ c.abertaPor ? ' por ' + c.abertaPor : '' }}
+          @if (c.status === 'ABERTA') { · último atendimento {{ c.ultimoAtendimentoEm | date: 'dd/MM HH:mm' }} }
           @if (c.total !== null && c.encerradaEm) {
             · fechada {{ c.encerradaEm | date: 'dd/MM HH:mm' }}{{ c.encerradaPor ? ' por ' + c.encerradaPor : '' }}
           }
@@ -37,9 +38,15 @@
       @if (c.observacao) { <p class="mt-1 text-sm text-slate-500">{{ c.observacao }}</p> }
     </div>
     @if (c.status === 'ABERTA' && podeAlterar() && !editando()) {
-      <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-        Editar número, mesa, cliente ou garçom
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" (click)="registrarAtendimento()" [disabled]="registrando()" title="Zera o tempo sem atendimento, mesmo sem pedido novo"
+          class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+          {{ registrando() ? 'Registrando...' : 'Atendi a mesa' }}
+        </button>
+        <button type="button" (click)="editarIdentificacao()" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+          Editar número, mesa, cliente ou garçom
+        </button>
+      </div>
     }
   </div>
 

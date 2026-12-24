@@ -4,7 +4,15 @@ import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild 
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-import { ComandaResumo, ComandasService, GarcomRef } from '../../core/comandas/comandas.service';
+import {
+  ComandaResumo,
+  ComandasService,
+  GarcomRef,
+  MINUTOS_ATENCAO,
+  MINUTOS_URGENTE,
+  haQuantoTempo,
+  minutosDesde,
+} from '../../core/comandas/comandas.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { ComandasHistorico } from './comandas-historico';
 import { AuthService } from '../../core/auth/auth.service';
@@ -12,6 +20,12 @@ import { Pode } from '../../core/auth/pode.directive';
 
 /** Atualiza o painel sozinho: várias pessoas atendem ao mesmo tempo. */
 const INTERVALO_ATUALIZACAO_MS = 20_000;
+
+const CORES = {
+  verde: { cartao: 'border-emerald-300 bg-emerald-50 hover:border-emerald-500', tempo: 'text-emerald-800' },
+  amarelo: { cartao: 'border-amber-400 bg-amber-100 hover:border-amber-600', tempo: 'text-amber-900' },
+  vermelho: { cartao: 'border-red-400 bg-red-100 hover:border-red-600', tempo: 'text-red-800' },
+};
 
 /** Painel de comandas abertas (/comandas), com abertura rápida pelo número. */
 @Component({
@@ -29,6 +43,10 @@ export class ComandasPainel {
 
   private readonly auth = inject(AuthService);
   protected readonly podeAbrir = computed(() => this.auth.pode('COMANDAS_INCLUIR'));
+  /** Comanda com o registro de atendimento em andamento. */
+  protected readonly registrando = signal<number | null>(null);
+  protected readonly minutosAtencao = MINUTOS_ATENCAO;
+  protected readonly minutosUrgente = MINUTOS_URGENTE;
 
   protected readonly aba = signal<'abertas' | 'encerradas'>('abertas');
 
@@ -81,13 +99,15 @@ export class ComandasPainel {
     setTimeout(() => this.campoBusca()?.nativeElement.focus());
   }
 
-  /** silencioso: atualização automática, sem esqueleto de carregamento. */
-  protected carregar(silencioso = false): void {
+  /** silencioso: atualização automática, sem esqueleto de carregamento. aviso: erro a manter na tela. */
+  protected carregar(silencioso = false, aviso: string | null = null): void {
+    if (aviso) this.erro.set(aviso);
     if (!silencioso) this.carregando.set(true);
     this.service.abertas().subscribe({
       next: (lista) => {
+        this.agora.set(Date.now());
         this.abertas.set(lista);
-        this.erro.set(null);
+        this.erro.set(aviso);
         this.carregando.set(false);
       },
       error: (e) => {
@@ -172,12 +192,29 @@ export class ComandasPainel {
       });
   }
 
-  protected abertaHa(abertaEm: string): string {
-    const min = Math.max(0, Math.floor((this.agora() - new Date(abertaEm).getTime()) / 60_000));
-    if (min < 1) return 'agora';
-    if (min < 60) return `há ${min} min`;
-    const h = Math.floor(min / 60);
-    return `há ${h}h${String(min % 60).padStart(2, '0')}`;
+  protected readonly haQuantoTempo = haQuantoTempo;
+
+  /** Cor do cartão pelo tempo sem atendimento: verde, amarelo ou vermelho. */
+  protected cor(c: ComandaResumo) {
+    const min = minutosDesde(c.ultimoAtendimentoEm, this.agora());
+    return min >= MINUTOS_URGENTE ? CORES.vermelho : min >= MINUTOS_ATENCAO ? CORES.amarelo : CORES.verde;
+  }
+
+  /** Botão "Atendi a mesa": zera o tempo mesmo sem pedido. */
+  protected registrarAtendimento(c: ComandaResumo): void {
+    this.registrando.set(c.id);
+    this.service.registrarAtendimento(c.id).subscribe({
+      next: ({ ultimoAtendimentoEm }) => {
+        this.agora.set(Date.now());
+        this.abertas.update((lista) => lista.map((x) => (x.id === c.id ? { ...x, ultimoAtendimentoEm } : x)));
+        this.erro.set(null);
+        this.registrando.set(null);
+      },
+      error: (e) => {
+        this.registrando.set(null);
+        this.carregar(true, mensagemDeErro(e, 'Não foi possível registrar o atendimento.'));
+      },
+    });
   }
 
   /** Menor número livre, para agilizar quando não há cartão físico. */
