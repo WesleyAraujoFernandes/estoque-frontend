@@ -1,6 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -119,6 +120,7 @@ export class ComandasPainel {
       if (this.aba() === 'abertas' && !document.hidden) this.carregar(true);
     }, INTERVALO_ATUALIZACAO_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    this.service.encerrada$.pipe(takeUntilDestroyed()).subscribe(() => this.carregar(true));
     this.focarBusca();
   }
 

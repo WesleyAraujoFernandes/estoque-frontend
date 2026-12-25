@@ -7,8 +7,8 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { AlertasLogin } from './alertas-login';
-import { AvisosFechamento } from './avisos-fechamento';
 import { MENU } from './menu';
+import { SolicitacoesFechamento } from './solicitacoes-fechamento';
 import { instalarAplicativo, pedidoDeInstalacao, versaoNova } from '../shared/aplicativo';
 import { mostrarErroDoFormulario } from '../shared/tela';
 import { modoEscuro } from '../shared/tema';
@@ -23,7 +23,7 @@ const LUA =
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'fecharMenuSeForaDele($event)', '(document:visibilitychange)': 'aoVoltarParaAba()' },
-  imports: [AlertasLogin, AvisosFechamento, DatePipe, RouterOutlet, RouterLink, RouterLinkActive, Pode],
+  imports: [AlertasLogin, SolicitacoesFechamento, DatePipe, RouterOutlet, RouterLink, RouterLinkActive, Pode],
   templateUrl: './shell.html',
 })
 export class Shell {
