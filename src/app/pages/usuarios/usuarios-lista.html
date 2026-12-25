@@ -96,6 +96,7 @@
                   class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700"
                   >{{ u.perfil }}</span
                 >
+                @if (u.garcom; as g) { <p class="mt-1 text-xs text-slate-500">Garçom: {{ g.nome }}</p> }
               </td>
               <td class="px-4 py-3">
                 @if (u.ativo) {

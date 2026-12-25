@@ -44,11 +44,22 @@
           {{ registrando() ? 'Registrando...' : 'Atendi a mesa' }}
         </button>
         <button type="button" (click)="editarIdentificacao()" class="max-lg:h-11 max-lg:px-6 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
-          Editar<span class="max-lg:sr-only"> número, mesa, cliente ou garçom</span>
+          Editar<span class="max-lg:sr-only"> {{ podeFechar() ? 'número, mesa, cliente ou garçom' : 'número, mesa ou cliente' }}</span>
         </button>
       </div>
     }
   </div>
+
+  @if (c.status === 'ABERTA' && c.fechamentoSolicitadoEm; as quando) {
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800" role="status">
+      <p>
+        <strong>Fechamento da conta solicitado</strong> às {{ quando | date: 'HH:mm' }}{{ c.fechamentoSolicitadoPor ? ' por ' + c.fechamentoSolicitadoPor : '' }}.
+      </p>
+      @if (podeAlterar()) {
+        <button type="button" (click)="desfazerSolicitacao()" [disabled]="solicitando()" class="font-medium text-emerald-800 hover:underline disabled:opacity-60 max-lg:min-h-11">Desfazer solicitação</button>
+      }
+    </div>
+  }
 
   @if (editando()) {
     <form class="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" [formGroup]="formIdentificacao" (ngSubmit)="salvarIdentificacao()" novalidate>
@@ -69,6 +80,7 @@
           <label for="idCliente" class="block text-sm font-medium text-slate-700">Cliente</label>
           <input id="idCliente" formControlName="cliente" maxlength="100" class="campo mt-1" />
         </div>
+        @if (podeFechar()) {
         <div class="sm:col-span-3">
           <label for="idGarcom" class="block text-sm font-medium text-slate-700">Garçom</label>
           <select id="idGarcom" formControlName="garcomId" class="campo mt-1"
@@ -80,6 +92,7 @@
             <p class="mt-1 text-xs text-red-600">Escolha o garçom que atende a mesa.</p>
           }
         </div>
+        }
         <div class="sm:col-span-3">
           <label for="idObs" class="block text-sm font-medium text-slate-700">Observação</label>
           <input id="idObs" formControlName="observacao" maxlength="500" class="campo mt-1" />
@@ -317,12 +330,12 @@
           }
         }
       } @else if (painel() === 'resumo') {
-        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm max-lg:p-2" [class]="podeAlterar() ? '' : 'max-lg:!p-5'">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm max-lg:p-2" [class]="!podeAlterar() ? 'max-lg:!p-5' : podeCancelar() ? '' : 'max-lg:hidden'">
           <!-- No celular, o total e "Fechar conta" ficam no rodapé -->
           <div [class]="podeAlterar() ? 'max-lg:hidden' : ''">
           <p class="text-sm text-slate-500">Subtotal</p>
           <p class="text-3xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
-          @if (podeAlterar()) {
+          @if (podeFechar()) {
           <button
             type="button"
             (click)="abrirFechamento()"
@@ -330,6 +343,11 @@
             class="mt-4 w-full rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:opacity-50"
           >
             Fechar conta
+          </button>
+          } @else if (podeAlterar()) {
+          <button type="button" (click)="solicitarFechamento()" [disabled]="!itensAtivos().length || solicitando() || c.fechamentoSolicitadoEm !== null"
+            class="mt-4 w-full px-4 py-2.5 rounded-md bg-emerald-600 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50">
+            {{ c.fechamentoSolicitadoEm ? 'Fechamento solicitado' : solicitando() ? 'Solicitando...' : 'Solicitar fechamento' }}
           </button>
           }
           </div>
@@ -378,9 +396,16 @@
         <p class="text-xs text-slate-500">{{ quantidadeItens() }} {{ quantidadeItens() === 1 ? 'unidade' : 'unidades' }}</p>
         <p class="text-xl font-bold tracking-tight text-slate-900">{{ c.subtotal | currency: 'BRL' }}</p>
       </div>
-      <button type="button" (click)="abrirFechamento()" [disabled]="!itensAtivos().length" class="h-11 rounded-md bg-slate-900 px-6 text-sm font-semibold text-white shadow-sm disabled:opacity-50">
-        Fechar conta
-      </button>
+      @if (podeFechar()) {
+        <button type="button" (click)="abrirFechamento()" [disabled]="!itensAtivos().length" class="h-11 rounded-md bg-slate-900 px-6 text-sm font-semibold text-white shadow-sm disabled:opacity-50">
+          Fechar conta
+        </button>
+      } @else {
+          <button type="button" (click)="solicitarFechamento()" [disabled]="!itensAtivos().length || solicitando() || c.fechamentoSolicitadoEm !== null"
+            class="h-11 px-5 rounded-md bg-emerald-600 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50">
+            {{ c.fechamentoSolicitadoEm ? 'Fechamento solicitado' : solicitando() ? 'Solicitando...' : 'Solicitar fechamento' }}
+          </button>
+      }
     </div>
   }
 }

@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 
 import {
   Comanda,
@@ -69,6 +70,8 @@ export class ComandaDetalhe {
 
   /** Botão "Atendi a mesa" em andamento. */
   protected readonly registrando = signal(false);
+  /** Pedido de fechamento sendo enviado ou desfeito. */
+  protected readonly solicitando = signal(false);
 
   // ---------- Lançar item ----------
   protected readonly produto = signal<Produto | null>(null);
@@ -111,14 +114,30 @@ export class ComandaDetalhe {
   private readonly auth = inject(AuthService);
   /** Lançar itens, editar e fechar. */
   protected readonly podeAlterar = computed(() => this.auth.pode('COMANDAS_ALTERAR'));
-  protected readonly podeCancelar = computed(() => this.auth.pode('COMANDAS_ALTERAR', 'COMANDAS_EXCLUIR'));
+  /** Receber a conta e trocar o garçom. */
+  protected readonly podeFechar = computed(() => this.auth.pode('COMANDAS_FECHAR'));
+  protected readonly podeCancelar = computed(() => this.auth.pode('COMANDAS_FECHAR', 'COMANDAS_EXCLUIR'));
   /** Cancelar uma comanda já fechada, devolvendo ao estoque. */
   protected readonly podeEstornar = computed(() => this.auth.pode('COMANDAS_EXCLUIR'));
 
   constructor() {
     effect(() => {
       const id = Number(this.id());
-      untracked(() => this.carregar(id));
+      untracked(() => {
+        // De uma comanda para outra (pelo aviso de fechamento) a tela é a mesma: nada da anterior pode ficar
+        this.comanda.set(null);
+        this.erro.set(null);
+        this.painel.set('resumo');
+        this.editando.set(false);
+        this.produto.set(null);
+        this.erroItem.set(null);
+        this.confirmandoCancelarItem.set(null);
+        this.motivoCancelamento.set('');
+        this.erroCancelar.set(null);
+        this.avisoCancelamento.set(null);
+        this.formItem.reset();
+        this.carregar(id);
+      });
     });
     this.formItem.controls.quantidade.valueChanges.subscribe((q) => this.quantidadeDigitada.set(Number(q) || 0));
   }
@@ -127,6 +146,7 @@ export class ComandaDetalhe {
     this.carregando.set(true);
     this.service.buscar(id).subscribe({
       next: (c) => {
+        if (c.id !== Number(this.id())) return; // já foi para outra comanda
         this.comanda.set(c);
         this.carregando.set(false);
         if (c.status === 'ABERTA') this.seletor()?.focar();
@@ -151,13 +171,17 @@ export class ComandaDetalhe {
       observacao: c.observacao ?? '',
       garcomId: c.garcom?.id ?? null,
     });
+    // Quem não troca o garçom não vê o campo: ele não pode travar o formulário (comandas antigas não têm garçom)
+    if (this.podeFechar()) this.formIdentificacao.controls.garcomId.enable();
+    else this.formIdentificacao.controls.garcomId.disable();
+    this.editando.set(true);
+    if (!this.podeFechar()) return;
     const atual = c.garcom;
     this.garcons.set(atual ? [atual] : []);
     this.service.garcons().subscribe({
       next: (lista) => this.garcons.set(!atual || lista.some((g) => g.id === atual.id) ? lista : [atual, ...lista]),
       error: (e) => this.erroIdentificacao.set(mensagemDeErro(e, 'Não foi possível carregar os garçons.')),
     });
-    this.editando.set(true);
   }
 
   protected salvarIdentificacao(): void {
@@ -176,7 +200,7 @@ export class ComandaDetalhe {
         mesa: v.mesa.trim() || null,
         cliente: v.cliente.trim() || null,
         observacao: v.observacao.trim() || null,
-        garcomId: v.garcomId!,
+        garcomId: v.garcomId,
       })
       .subscribe({
         next: (atualizada) => {
@@ -205,6 +229,34 @@ export class ComandaDetalhe {
       error: (e) => {
         this.registrando.set(false);
         this.erroItem.set(mensagemDeErro(e, 'Não foi possível registrar o atendimento.'));
+      },
+    });
+  }
+
+  // ---------- Solicitação de fechamento ----------
+
+  /** Quem não fecha a conta pede a quem pode. */
+  protected solicitarFechamento(): void {
+    this.enviarSolicitacao((id) => this.service.solicitarFechamento(id), 'Não foi possível solicitar o fechamento.');
+  }
+
+  protected desfazerSolicitacao(): void {
+    this.enviarSolicitacao((id) => this.service.desfazerSolicitacao(id), 'Não foi possível desfazer a solicitação.');
+  }
+
+  private enviarSolicitacao(acao: (id: number) => Observable<Comanda>, falha: string): void {
+    const c = this.comanda();
+    if (!c) return;
+    this.solicitando.set(true);
+    this.erroItem.set(null);
+    acao(c.id).subscribe({
+      next: (atualizada) => {
+        this.comanda.set(atualizada);
+        this.solicitando.set(false);
+      },
+      error: (e) => {
+        this.solicitando.set(false);
+        this.erroItem.set(mensagemDeErro(e, falha));
       },
     });
   }

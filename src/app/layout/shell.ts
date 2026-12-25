@@ -7,6 +7,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { AlertaReposicaoService } from '../core/produtos/alerta-reposicao.service';
 import { AlertasLogin } from './alertas-login';
+import { AvisosFechamento } from './avisos-fechamento';
 import { MENU } from './menu';
 import { instalarAplicativo, pedidoDeInstalacao, versaoNova } from '../shared/aplicativo';
 import { mostrarErroDoFormulario } from '../shared/tela';
@@ -22,7 +23,7 @@ const LUA =
 @Component({
   selector: 'app-shell',
   host: { '(document:click)': 'fecharMenuSeForaDele($event)', '(document:visibilitychange)': 'aoVoltarParaAba()' },
-  imports: [AlertasLogin, DatePipe, RouterOutlet, RouterLink, RouterLinkActive, Pode],
+  imports: [AlertasLogin, AvisosFechamento, DatePipe, RouterOutlet, RouterLink, RouterLinkActive, Pode],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -79,7 +80,12 @@ export class Shell {
   protected readonly secoes = computed(() =>
     MENU.map((s) => ({
       ...s,
-      itens: s.itens.filter((i) => (!i.acesso || this.auth.pode(i.acesso)) && (!i.soAdmin || this.auth.admin())),
+      itens: s.itens.filter(
+        (i) =>
+          (!i.acesso || this.auth.pode(i.acesso)) &&
+          (!i.soAdmin || this.auth.admin()) &&
+          (!i.soGarcom || !!this.auth.usuario()?.garcom),
+      ),
     })).filter((s) => s.itens.length > 0 || s.vazio),
   );
 

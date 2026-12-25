@@ -113,8 +113,8 @@ export class AuthService {
 
   /** Atualiza o usuário mostrado (ex.: depois de editar o próprio cadastro). */
   atualizarUsuarioLocal(usuario: Usuario): void {
-    const { nome, email } = usuario;
-    this._usuario.update((u) => (u?.id === usuario.id ? { ...u, nome, email } : u));
+    const { nome, email, garcom } = usuario;
+    this._usuario.update((u) => (u?.id === usuario.id ? { ...u, nome, email, garcom } : u));
   }
 
   /** Muda na hora e grava no usuário; se não gravar, volta ao que era. */

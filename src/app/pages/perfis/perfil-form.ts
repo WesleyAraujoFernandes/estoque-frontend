@@ -28,6 +28,7 @@ export class PerfilForm {
     { id: 'CONSULTAR', rotulo: 'Consultar' },
     { id: 'INCLUIR', rotulo: 'Incluir' },
     { id: 'ALTERAR', rotulo: 'Alterar' },
+    { id: 'FECHAR', rotulo: 'Fechar' },
     { id: 'EXCLUIR', rotulo: 'Excluir' },
   ];
 

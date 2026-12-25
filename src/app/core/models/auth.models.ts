@@ -1,4 +1,4 @@
-export type Acao = 'CONSULTAR' | 'INCLUIR' | 'ALTERAR' | 'EXCLUIR';
+export type Acao = 'CONSULTAR' | 'INCLUIR' | 'ALTERAR' | 'FECHAR' | 'EXCLUIR';
 
 /** Módulos que podem ser liberados num perfil (os mesmos do backend). */
 export type Modulo =
@@ -18,6 +18,12 @@ export type Modulo =
 /** Ex.: PRODUTOS_CONSULTAR. */
 export type Permissao = `${Modulo}_${Acao}`;
 
+/** Garçom que usa um login: só id e nome. */
+export interface GarcomLigado {
+  id: number;
+  nome: string;
+}
+
 /** Usuário na tela de usuários. */
 export interface Usuario {
   id: number;
@@ -26,6 +32,8 @@ export interface Usuario {
   perfilId: number;
   /** Nome do perfil de acesso. */
   perfil: string;
+  /** Garçom ligado a este login. */
+  garcom: GarcomLigado | null;
   ativo: boolean;
   criadoEm: string;
 }
@@ -39,6 +47,8 @@ export interface UsuarioLogado {
   /** Acesso total, inclusive a usuários e perfis. */
   admin: boolean;
   modoEscuro: boolean;
+  /** Preenchido quando quem entrou é um garçom. */
+  garcom: GarcomLigado | null;
   permissoes: Permissao[];
 }
 

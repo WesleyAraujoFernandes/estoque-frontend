@@ -61,6 +61,17 @@
           </p>
         </fieldset>
 
+        <div class="sm:col-span-2">
+          <label for="garcom" class="block text-sm font-medium text-slate-700">Garçom que usa este login <span class="font-normal text-slate-400">(opcional)</span></label>
+          <select id="garcom" formControlName="garcomId" class="campo mt-1">
+            <option [ngValue]="null">Nenhum</option>
+            @for (g of garcons(); track g.id) { <option [ngValue]="g.id">{{ g.nome }}</option> }
+          </select>
+          <p class="mt-1 text-xs text-slate-500">
+            Com um garçom escolhido, a pessoa vê as próprias mesas e o próprio extrato. No perfil Garçom, as comandas que ela abre saem no nome dele.
+          </p>
+        </div>
+
         @if (edicao()) {
           <div class="sm:col-span-2">
             <label class="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-3 has-[:disabled]:opacity-60">

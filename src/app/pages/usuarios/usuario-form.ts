@@ -11,6 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensagemDeErro } from '../../core/http-erro';
 import { Usuario } from '../../core/models/auth.models';
+import { Garcom, GarconsService } from '../../core/garcons/garcons.service';
 import { Perfil, PerfisService } from '../../core/perfis/perfis.service';
 import { UsuariosService } from '../../core/usuarios/usuarios.service';
 
@@ -37,6 +38,12 @@ export class UsuarioForm {
 
   protected readonly perfis = signal<Perfil[]>([]);
 
+  private readonly todosGarcons = signal<Garcom[]>([]);
+  /** Os ativos e, na edição, o que já está ligado. */
+  protected readonly garcons = computed(() =>
+    this.todosGarcons().filter((g) => g.ativo || g.id === this.usuario()?.garcom?.id),
+  );
+
   protected readonly edicao = computed(() => !!this.id());
   protected readonly usuario = signal<Usuario | null>(null);
   protected readonly ehVoceMesmo = computed(() => this.usuario()?.id === this.auth.usuario()?.id);
@@ -51,6 +58,7 @@ export class UsuarioForm {
       nome: ['', [Validators.required, Validators.maxLength(100)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
       perfilId: this.fb.control<number | null>(null, [Validators.required]),
+      garcomId: this.fb.control<number | null>(null),
       ativo: [true],
       senha: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       confirmacao: ['', [Validators.required]],
@@ -82,6 +90,12 @@ export class UsuarioForm {
         next: (lista) => this.perfis.set(lista),
         error: (e) => this.erro.set(mensagemDeErro(e, 'Não foi possível carregar os perfis de acesso.')),
       });
+    inject(GarconsService)
+      .listarTodos()
+      .subscribe({
+        next: (lista) => this.todosGarcons.set(lista),
+        error: (e) => this.erro.set(mensagemDeErro(e, 'Não foi possível carregar os garçons.')),
+      });
     effect(() => {
       const id = this.id();
       if (id) this.carregar(Number(id));
@@ -97,7 +111,7 @@ export class UsuarioForm {
       next: (u) => {
         this.usuario.set(u);
         this.consultarVerificacao(u.id);
-        this.form.patchValue({ nome: u.nome, email: u.email, perfilId: u.perfilId, ativo: u.ativo });
+        this.form.patchValue({ nome: u.nome, email: u.email, perfilId: u.perfilId, garcomId: u.garcom?.id ?? null, ativo: u.ativo });
         if (this.ehVoceMesmo()) {
           // O backend não deixa o próprio ADMIN se inativar nem mudar de perfil.
           this.form.controls.perfilId.disable();
@@ -174,8 +188,8 @@ export class UsuarioForm {
     this.erro.set(null);
     this.errosCampos.set({});
 
-    const v = this.form.getRawValue() as { nome: string; email: string; perfilId: number; ativo: boolean; senha?: string };
-    const dados = { nome: v.nome.trim(), email: v.email.trim(), perfilId: v.perfilId };
+    const v = this.form.getRawValue() as { nome: string; email: string; perfilId: number; garcomId: number | null; ativo: boolean; senha?: string };
+    const dados = { nome: v.nome.trim(), email: v.email.trim(), perfilId: v.perfilId, garcomId: v.garcomId };
     const u = this.usuario();
 
     const req = u
