@@ -52,7 +52,8 @@ O script compila esta pasta e publica em `https://ENDERECO`. Quem estiver com o 
 
 ## Modo escuro
 
-O interruptor na barra superior guarda a escolha no aparelho (`shared/tema.ts`). As telas não têm classes próprias para o
+É o padrão. O interruptor na barra superior grava a escolha no usuário, que a encontra em qualquer aparelho; uma cópia do
+último modo fica no navegador para a abertura (`shared/tema.ts`). As telas não têm classes próprias para o
 escuro: `styles.css` dá um segundo valor às cores do Tailwind em uso. A impressão é sempre clara.
 
 ## Login e permissões

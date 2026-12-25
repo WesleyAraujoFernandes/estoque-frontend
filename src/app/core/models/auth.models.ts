@@ -38,6 +38,7 @@ export interface UsuarioLogado {
   perfil: string;
   /** Acesso total, inclusive a usuários e perfis. */
   admin: boolean;
+  modoEscuro: boolean;
   permissoes: Permissao[];
 }
 

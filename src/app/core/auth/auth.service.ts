@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AlertasService } from '../alertas/alertas.service';
 import { Permissao, Usuario, UsuarioLogado } from '../models/auth.models';
+import { aplicarModo, modoEscuro } from '../../shared/tema';
 
 /** Sessão do Keycloak em que o usuário já foi recebido (para saber quando houve um novo login). */
 const CHAVE_SESSAO = 'stockonyou.sid';
@@ -60,7 +61,9 @@ export class AuthService {
         checkLoginIframe: false,
       });
       if (!entrou) return; // a página está indo para o login
-      this._usuario.set(await firstValueFrom(this.http.get<UsuarioLogado>(URL_EU)));
+      const usuario = await firstValueFrom(this.http.get<UsuarioLogado>(URL_EU));
+      this._usuario.set(usuario);
+      aplicarModo(usuario.modoEscuro);
       this.registrarSeForNovoLogin();
       this._estado.set('PRONTO');
     } catch (erro) {
@@ -112,6 +115,15 @@ export class AuthService {
   atualizarUsuarioLocal(usuario: Usuario): void {
     const { nome, email } = usuario;
     this._usuario.update((u) => (u?.id === usuario.id ? { ...u, nome, email } : u));
+  }
+
+  /** Muda na hora e grava no usuário; se não gravar, volta ao que era. */
+  alternarModo(): void {
+    const novo = !modoEscuro();
+    aplicarModo(novo);
+    this.http.put<void>(`${environment.apiUrl}/auth/modo-escuro`, { modoEscuro: novo }).subscribe({
+      error: () => aplicarModo(!novo),
+    });
   }
 
   /** A troca é feita na página do Keycloak, que volta para o início. */
