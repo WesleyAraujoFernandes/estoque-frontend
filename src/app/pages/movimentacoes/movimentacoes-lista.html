@@ -255,7 +255,7 @@
 </ng-template>
 
 <!-- Cancelar compra -->
-<dialog #dialogo aria-labelledby="titulo-cancelar" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-900/50">
+<dialog #dialogo aria-labelledby="titulo-cancelar" class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-0 shadow-xl backdrop:bg-slate-950/50">
   @if (compra(); as m) {
     <form class="p-5" (submit)="$event.preventDefault(); cancelarCompra()">
       <h2 id="titulo-cancelar" class="text-lg font-semibold text-slate-900">Cancelar compra</h2>

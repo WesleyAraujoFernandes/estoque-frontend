@@ -1,16 +1,16 @@
 <div class="min-h-screen lg:pl-64">
   <!-- Fundo escuro da gaveta no celular -->
   @if (lateralAberta()) {
-    <div class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" (click)="lateralAberta.set(false)"></div>
+    <div class="fixed inset-0 z-30 bg-slate-950/50 lg:hidden" (click)="lateralAberta.set(false)"></div>
   }
 
   <!-- Menu lateral -->
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-300 transition-transform lg:translate-x-0"
+    class="menu-lateral fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-900 text-slate-300 transition-transform lg:translate-x-0"
     [class.-translate-x-full]="!lateralAberta()"
   >
     <a routerLink="/inicio" class="flex h-16 shrink-0 items-center gap-2 px-6">
-      <span class="grid h-8 w-8 place-items-center rounded-md bg-emerald-500 text-sm font-bold text-slate-900">S</span>
+      <span class="grid h-8 w-8 place-items-center rounded-md bg-emerald-500 text-sm font-bold text-slate-950">S</span>
       <span class="font-semibold tracking-tight text-white">StockOnYou</span>
     </a>
 
@@ -72,10 +72,29 @@
   <header class="sticky top-0 z-20 border-b border-slate-200 bg-white">
     <div class="flex h-16 items-center justify-between px-4 sm:px-6">
       <a routerLink="/inicio" class="flex items-center gap-2 lg:hidden">
-        <span class="grid h-8 w-8 place-items-center rounded-md bg-emerald-500 text-sm font-bold text-slate-900">S</span>
+        <span class="grid h-8 w-8 place-items-center rounded-md bg-emerald-500 text-sm font-bold text-slate-950">S</span>
         <span class="font-semibold tracking-tight text-slate-900">StockOnYou</span>
       </a>
       <span class="hidden lg:block"></span>
+
+      <div class="flex items-center gap-2 sm:gap-4">
+      <button
+        type="button"
+        role="switch"
+        aria-label="Modo escuro"
+        [attr.aria-checked]="modoEscuro()"
+        [title]="modoEscuro() ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'"
+        (click)="alternarTema()"
+        class="grid h-11 w-14 place-items-center rounded-md hover:bg-slate-50"
+      >
+        <span class="flex h-6 w-11 items-center rounded-full p-0.5" [class]="modoEscuro() ? 'bg-emerald-600' : 'bg-slate-300'">
+          <span class="grid h-5 w-5 place-items-center rounded-full bg-[white] shadow transition-transform" [class.translate-x-5]="modoEscuro()">
+            <svg class="h-3.5 w-3.5" [class]="modoEscuro() ? 'text-[#334155]' : 'text-[#d97706]'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="modoEscuro() ? LUA : SOL" />
+            </svg>
+          </span>
+        </span>
+      </button>
 
       @if (usuario(); as u) {
         <div class="relative" data-menu-usuario (keydown.escape)="menuAberto.set(false)">
@@ -119,6 +138,7 @@
           }
         </div>
       }
+      </div>
     </div>
   </header>
 

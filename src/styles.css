@@ -4,6 +4,137 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/*
+ * Modo escuro: as telas usam as cores normais do Tailwind (bg-white, text-slate-900...), e aqui elas ganham
+ * um segundo valor. Texto, fundo e borda são separados porque a mesma cor muda de jeito diferente em cada um.
+ * Cor nova numa tela: inclua nas duas listas, se ela não servir para o fundo escuro.
+ */
+@theme {
+  --text-color-slate-300: var(--color-slate-300);
+  --text-color-slate-400: var(--color-slate-400);
+  --text-color-slate-500: var(--color-slate-500);
+  --text-color-slate-600: var(--color-slate-600);
+  --text-color-slate-700: var(--color-slate-700);
+  --text-color-slate-800: var(--color-slate-800);
+  --text-color-slate-900: var(--color-slate-900);
+  --text-color-emerald-600: var(--color-emerald-600);
+  --text-color-emerald-700: var(--color-emerald-700);
+  --text-color-emerald-800: var(--color-emerald-800);
+  --text-color-emerald-900: var(--color-emerald-900);
+  --text-color-amber-600: var(--color-amber-600);
+  --text-color-amber-700: var(--color-amber-700);
+  --text-color-amber-800: var(--color-amber-800);
+  --text-color-amber-900: var(--color-amber-900);
+  --text-color-amber-950: var(--color-amber-950);
+  --text-color-red-600: var(--color-red-600);
+  --text-color-red-700: var(--color-red-700);
+  --text-color-red-800: var(--color-red-800);
+  --text-color-red-900: var(--color-red-900);
+  --text-color-sky-700: var(--color-sky-700);
+  --text-color-sky-800: var(--color-sky-800);
+  --text-color-sky-900: var(--color-sky-900);
+  --background-color-white: var(--color-white);
+  --background-color-slate-50: var(--color-slate-50);
+  --background-color-slate-100: var(--color-slate-100);
+  --background-color-slate-200: var(--color-slate-200);
+  --background-color-slate-300: var(--color-slate-300);
+  --background-color-slate-400: var(--color-slate-400);
+  --background-color-slate-800: var(--color-slate-800);
+  --background-color-slate-900: var(--color-slate-900);
+  --background-color-emerald-50: var(--color-emerald-50);
+  --background-color-emerald-100: var(--color-emerald-100);
+  --background-color-emerald-800: var(--color-emerald-800);
+  --background-color-amber-50: var(--color-amber-50);
+  --background-color-amber-100: var(--color-amber-100);
+  --background-color-red-50: var(--color-red-50);
+  --background-color-red-100: var(--color-red-100);
+  --background-color-sky-50: var(--color-sky-50);
+  --background-color-sky-100: var(--color-sky-100);
+  --border-color-slate-100: var(--color-slate-100);
+  --border-color-slate-200: var(--color-slate-200);
+  --border-color-slate-300: var(--color-slate-300);
+  --border-color-slate-900: var(--color-slate-900);
+  --border-color-emerald-200: var(--color-emerald-200);
+  --border-color-emerald-300: var(--color-emerald-300);
+  --border-color-amber-200: var(--color-amber-200);
+  --border-color-amber-300: var(--color-amber-300);
+  --border-color-red-200: var(--color-red-200);
+  --border-color-red-300: var(--color-red-300);
+  --border-color-sky-200: var(--color-sky-200);
+  --ring-color-white: var(--color-white);
+  --ring-color-emerald-200: var(--color-emerald-200);
+  --ring-color-red-200: var(--color-red-200);
+  --accent-color-slate-900: var(--color-slate-900);
+}
+
+/* Só na tela: a impressão é sempre clara. */
+@media screen {
+  html.escuro {
+    color-scheme: dark;
+    --text-color-slate-300: #64748b;
+    --text-color-slate-400: #8292a8;
+    --text-color-slate-500: #9aa8bc;
+    --text-color-slate-600: #b4c0d0;
+    --text-color-slate-700: #cbd5e1;
+    --text-color-slate-800: #e2e8f0;
+    --text-color-slate-900: #f1f5f9;
+    --text-color-emerald-600: #34d399;
+    --text-color-emerald-700: #34d399;
+    --text-color-emerald-800: #6ee7b7;
+    --text-color-emerald-900: #a7f3d0;
+    --text-color-amber-600: #fbbf24;
+    --text-color-amber-700: #fbbf24;
+    --text-color-amber-800: #fcd34d;
+    --text-color-amber-900: #fde68a;
+    --text-color-amber-950: #fef3c7;
+    --text-color-red-600: #f87171;
+    --text-color-red-700: #fca5a5;
+    --text-color-red-800: #fecaca;
+    --text-color-red-900: #fee2e2;
+    --text-color-sky-700: #7dd3fc;
+    --text-color-sky-800: #bae6fd;
+    --text-color-sky-900: #e0f2fe;
+    --background-color-white: #162033;
+    --background-color-slate-50: #0b1120;
+    --background-color-slate-100: #243044;
+    --background-color-slate-200: #334155;
+    --background-color-slate-300: #475569;
+    --background-color-slate-400: #64748b;
+    --background-color-slate-800: #64748b;
+    --background-color-slate-900: #475569;
+    --background-color-emerald-50: #0b2e28;
+    --background-color-emerald-100: #0f3d34;
+    --background-color-emerald-800: #34d399;
+    --background-color-amber-50: #33270f;
+    --background-color-amber-100: #453410;
+    --background-color-red-50: #3a1a20;
+    --background-color-red-100: #4f1f26;
+    --background-color-sky-50: #0f2a3d;
+    --background-color-sky-100: #12384f;
+    --border-color-slate-100: #222e45;
+    --border-color-slate-200: #2a3750;
+    --border-color-slate-300: #475569;
+    --border-color-slate-900: #e2e8f0;
+    --border-color-emerald-200: #14574a;
+    --border-color-emerald-300: #1b7a64;
+    --border-color-amber-200: #6b4e12;
+    --border-color-amber-300: #8a6514;
+    --border-color-red-200: #7a2a33;
+    --border-color-red-300: #9b3540;
+    --border-color-sky-200: #1c5475;
+    --ring-color-white: #162033;
+    --ring-color-emerald-200: #0d6b52;
+    --ring-color-red-200: #7a2a33;
+    --accent-color-slate-900: #cbd5e1;
+  }
+  /* O menu lateral já é escuro: mantém as cores dele. */
+  html.escuro .menu-lateral {
+    --background-color-slate-800: var(--color-slate-800);
+    --background-color-slate-900: var(--color-slate-900);
+    --text-color-slate-300: var(--color-slate-300);
+  }
+}
+
 html, body {
   height: 100%;
 }
@@ -67,7 +198,7 @@ body {
     margin-bottom: 0.125rem;
     font-size: 0.75rem;
     font-weight: 400;
-    color: var(--color-slate-500);
+    color: var(--text-color-slate-500);
   }
   .cartoes > tbody > tr > [data-papel="acoes"] {
     display: flex;
@@ -81,9 +212,9 @@ body {
     justify-content: center;
     min-height: 2.75rem;
     margin: 0;
-    border: 1px solid var(--color-slate-300);
+    border: 1px solid var(--border-color-slate-300);
     border-radius: 0.375rem;
-    background: white;
+    background: var(--background-color-white);
     font-size: 0.875rem;
   }
   .cartoes > tbody > tr > [data-papel="acoes"] > span {
@@ -112,11 +243,11 @@ body {
     height: 6px;
   }
   .overflow-x-auto::-webkit-scrollbar-track {
-    background: var(--color-slate-100);
+    background: var(--background-color-slate-100);
   }
   .overflow-x-auto::-webkit-scrollbar-thumb {
     border-radius: 3px;
-    background: var(--color-slate-400);
+    background: var(--background-color-slate-400);
   }
 }
 
@@ -192,7 +323,7 @@ body {
     z-index: 10;
     padding: 0.625rem 1rem;
     border-radius: 0 0 0.75rem 0.75rem;
-    background: white;
+    background: var(--background-color-white);
     box-shadow: 0 -4px 12px rgb(0 0 0 / 0.06);
   }
   .rodape-form > :is(a, button) {
