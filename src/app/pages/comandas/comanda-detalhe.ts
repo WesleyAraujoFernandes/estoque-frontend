@@ -1,9 +1,10 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
+import { Observable, filter } from 'rxjs';
 
 import {
   Comanda,
@@ -139,6 +140,13 @@ export class ComandaDetalhe {
         this.carregar(id);
       });
     });
+    // Fechada pelo pop-up dos pedidos com esta tela aberta
+    this.service.encerrada$
+      .pipe(
+        filter((id) => id === Number(this.id())),
+        takeUntilDestroyed(),
+      )
+      .subscribe((id) => this.carregar(id));
     this.formItem.controls.quantidade.valueChanges.subscribe((q) => this.quantidadeDigitada.set(Number(q) || 0));
   }
 

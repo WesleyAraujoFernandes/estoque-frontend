@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
@@ -73,6 +74,7 @@ export class Inicio {
       if (!this.aberto && document.visibilityState === 'visible') this.carregarComandas();
     }, ATUALIZAR_COMANDAS_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    this.comandasService.encerrada$.pipe(takeUntilDestroyed()).subscribe(() => this.carregarComandas());
   }
 
   protected carregar(): void {

@@ -78,6 +78,7 @@
       <span class="hidden lg:block"></span>
 
       <div class="flex items-center gap-2 sm:gap-4">
+      <app-solicitacoes-fechamento />
       <button
         type="button"
         role="switch"
@@ -150,8 +151,6 @@
       </div>
     </div>
   }
-
-  <app-avisos-fechamento />
 
   @if (avisoPendente(); as a) {
     <div class="border-b border-amber-200 bg-amber-50" role="status">

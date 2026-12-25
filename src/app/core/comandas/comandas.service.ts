@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Pagina } from '../models/comum.models';
@@ -201,8 +201,12 @@ export class ComandasService {
   private readonly url = `${environment.apiUrl}/comandas`;
 
   private readonly _solicitacoes = signal<SolicitacaoFechamento[]>([]);
-  /** Contas à espera do fechamento, a mais antiga primeiro. Mantida em dia por AvisosFechamento. */
+  /** Contas à espera do fechamento, a mais antiga primeiro. Mantida em dia por SolicitacoesFechamento. */
   readonly solicitacoes = this._solicitacoes.asReadonly();
+
+  private readonly _encerrada = new Subject<number>();
+  /** Id da comanda que acabou de ser fechada ou cancelada aqui, em qualquer tela ou no pop-up dos pedidos. */
+  readonly encerrada$ = this._encerrada.asObservable();
 
   /** Exige COMANDAS_FECHAR. Uma falha mantém a última lista; a próxima consulta acerta. */
   atualizarSolicitacoes(): void {
@@ -213,6 +217,11 @@ export class ComandasService {
 
   private tirarSolicitacao(id: number): void {
     this._solicitacoes.update((lista) => lista.filter((s) => s.comandaId !== id));
+  }
+
+  private aoEncerrar(id: number): void {
+    this.tirarSolicitacao(id);
+    this._encerrada.next(id);
   }
 
   /** O garçom pede a quem pode que feche a conta. */
@@ -282,12 +291,12 @@ export class ComandasService {
 
   /** 422 com a lista de produtos se faltar estoque. */
   fechar(id: number, dados: FechamentoComanda): Observable<Comanda> {
-    return this.http.post<Comanda>(`${this.url}/${id}/fechar`, dados).pipe(tap(() => this.tirarSolicitacao(id)));
+    return this.http.post<Comanda>(`${this.url}/${id}/fechar`, dados).pipe(tap(() => this.aoEncerrar(id)));
   }
 
   /** Aberta: descarta. Fechada (só ADMIN/GERENTE, senão 403): desfaz a venda e devolve os itens ao estoque. */
   cancelar(id: number, motivo: string): Observable<Comanda> {
-    return this.http.post<Comanda>(`${this.url}/${id}/cancelar`, { motivo }).pipe(tap(() => this.tirarSolicitacao(id)));
+    return this.http.post<Comanda>(`${this.url}/${id}/cancelar`, { motivo }).pipe(tap(() => this.aoEncerrar(id)));
   }
 
   /** Venda de balcão: itens e pagamento de uma vez; já volta fechada e com o estoque baixado. */
