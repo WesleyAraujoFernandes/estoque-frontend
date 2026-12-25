@@ -20,6 +20,8 @@ export class UsuariosLista {
   protected readonly idLogado = inject(AuthService).usuario()?.id;
 
   protected readonly usuarios = signal<Usuario[]>([]);
+  /** Ids de quem usa a verificação em duas etapas. */
+  protected readonly comVerificacao = signal<ReadonlySet<number>>(new Set());
   /** Perfis em uso, para o filtro. */
   protected readonly perfis = computed(() => [...new Set(this.usuarios().map((u) => u.perfil))].sort());
   protected readonly carregando = signal(true);
@@ -54,6 +56,11 @@ export class UsuariosLista {
   protected carregar(): void {
     this.carregando.set(true);
     this.erro.set(null);
+    // Só um complemento: se falhar, a lista aparece sem essa indicação
+    this.service.comVerificacao().subscribe({
+      next: (ids) => this.comVerificacao.set(new Set(ids)),
+      error: () => this.comVerificacao.set(new Set()),
+    });
     this.service.listar().subscribe({
       next: (lista) => {
         this.usuarios.set(lista);

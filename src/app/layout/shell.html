@@ -107,6 +107,7 @@
               @if (recebeAvisos()) {
                 <a role="menuitem" routerLink="/conta/avisos" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Avisos de estoque baixo</a>
               }
+              <a role="menuitem" routerLink="/conta/verificacao" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Verificação em duas etapas</a>
               @if (podeInstalar()) {
                 <button role="menuitem" type="button" (click)="instalar()" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50">Instalar aplicativo</button>
               }

@@ -37,6 +37,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/avisos/avisos-config').then((m) => m.AvisosConfig),
       },
       {
+        path: 'conta/verificacao',
+        title: 'Verificação em duas etapas · StockOnYou',
+        loadComponent: () => import('./pages/conta/verificacao').then((m) => m.Verificacao),
+      },
+      {
         path: 'cadastros/usuarios',
         canActivate: [adminGuard],
         children: [

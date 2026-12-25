@@ -47,12 +47,14 @@ O script compila esta pasta e publica em `https://ENDERECO`. Quem estiver com o 
 |             | Perfis de acesso (só administrador) | `/cadastros/perfis` |
 | Relatórios  | Vendas, mais vendidos, posição do estoque, compras, cancelamentos e ajustes | `/relatorios/...` |
 | Conta       | Avisos de estoque baixo por e-mail | `/conta/avisos`      |
+|             | Verificação em duas etapas   | `/conta/verificacao`       |
 | Sem login   | Confirmar aviso pelo link do e-mail | `/confirmar-aviso`  |
 
 ## Login e permissões
 
 - **Login** (`core/auth/auth.service.ts`): Keycloak, com OAuth2 (Authorization Code com PKCE). O sistema não vê a senha, e o
-  token fica só na memória da página. Alterar a senha e recuperá-la também são telas do Keycloak.
+  token fica só na memória da página. Alterar a senha e recuperá-la também são telas do Keycloak,
+  assim como ativar e desativar a verificação em duas etapas.
 - **Permissões:** vêm de `/api/auth/me`. No template, `*pode="'PRODUTOS_INCLUIR'"` mostra só para quem tem; no código,
   `auth.pode(...)`. É só visual: quem recusa a operação é a API.
 - **Rotas** (`core/auth/auth.guards.ts`): `authGuard` exige login, `podeGuard('PRODUTOS_INCLUIR')` exige a permissão e

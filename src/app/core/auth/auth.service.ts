@@ -22,6 +22,11 @@ const RECONSULTAR_MS = 5_000;
  */
 export type EstadoSessao = 'ENTRANDO' | 'PRONTO' | 'SEM_ACESSO' | 'INDISPONIVEL';
 
+export interface AcaoKeycloak {
+  nome: string;
+  resultado: 'success' | 'cancelled' | 'error';
+}
+
 /**
  * Login no Keycloak (OAuth2, Authorization Code com PKCE). O sistema não vê a senha, e o token
  * fica só na memória da página: ao recarregar, o Keycloak devolve outro sem pedir a senha,
@@ -35,15 +40,19 @@ export class AuthService {
 
   private readonly _usuario = signal<UsuarioLogado | null>(null);
   private readonly _estado = signal<EstadoSessao>('ENTRANDO');
+  private readonly _acao = signal<AcaoKeycloak | null>(null);
 
   readonly usuario = this._usuario.asReadonly();
   readonly estado = this._estado.asReadonly();
+  /** Ação da página do Keycloak de que o usuário acabou de voltar. */
+  readonly acao = this._acao.asReadonly();
   readonly logado = computed(() => this._usuario() !== null && this._estado() === 'PRONTO');
 
   /** Chamado uma vez, antes da primeira tela. Sem sessão, leva à página de login do Keycloak. */
   async iniciar(): Promise<void> {
     localStorage.removeItem(CHAVE_ANTIGA);
     try {
+      this.keycloak.onActionUpdate = (resultado, nome) => this._acao.set({ nome: nome ?? '', resultado });
       if (!this.voltandoDoLogin()) await this.conferirKeycloak();
       const entrou = await this.keycloak.init({
         onLoad: 'login-required',
@@ -111,6 +120,20 @@ export class AuthService {
       action: 'UPDATE_PASSWORD',
       redirectUri: `${location.origin}/inicio`,
     });
+  }
+
+  /** Mostra o QR Code na página do Keycloak, que volta para a tela da verificação. */
+  ativarVerificacao(): void {
+    this.acaoDaVerificacao('CONFIGURE_TOTP');
+  }
+
+  /** O Keycloak pede uma confirmação e, se o login não for recente, a senha e o código. */
+  desativarVerificacao(autenticadorId: string): void {
+    this.acaoDaVerificacao(`delete_credential:${autenticadorId}`);
+  }
+
+  private acaoDaVerificacao(action: string): void {
+    void this.keycloak.login({ action, redirectUri: `${location.origin}/conta/verificacao` });
   }
 
   /** Sai do sistema e do Keycloak. */
