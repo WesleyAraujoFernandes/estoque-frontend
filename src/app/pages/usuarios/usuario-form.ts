@@ -69,6 +69,12 @@ export class UsuarioForm {
   protected readonly redefinindo = signal(false);
   protected readonly senhaMsg = signal<{ ok: boolean; texto: string } | null>(null);
 
+  // Verificação em duas etapas (só na edição de outro usuário)
+  protected readonly comVerificacao = signal<boolean | null>(null);
+  protected readonly confirmandoRemocao = signal(false);
+  protected readonly removendo = signal(false);
+  protected readonly verificacaoMsg = signal<{ ok: boolean; texto: string } | null>(null);
+
   constructor() {
     inject(PerfisService)
       .listar()
@@ -90,6 +96,7 @@ export class UsuarioForm {
     this.service.buscar(id).subscribe({
       next: (u) => {
         this.usuario.set(u);
+        this.consultarVerificacao(u.id);
         this.form.patchValue({ nome: u.nome, email: u.email, perfilId: u.perfilId, ativo: u.ativo });
         if (this.ehVoceMesmo()) {
           // O backend não deixa o próprio ADMIN se inativar nem mudar de perfil.
@@ -101,6 +108,32 @@ export class UsuarioForm {
       error: (e) => {
         this.erro.set(mensagemDeErro(e, 'Usuário não encontrado.'));
         this.carregando.set(false);
+      },
+    });
+  }
+
+  private consultarVerificacao(id: number): void {
+    this.service.comVerificacao().subscribe({
+      next: (ids) => this.comVerificacao.set(ids.includes(id)),
+      error: (e) => this.verificacaoMsg.set({ ok: false, texto: mensagemDeErro(e, 'Não foi possível consultar a verificação.') }),
+    });
+  }
+
+  protected removerVerificacao(): void {
+    const u = this.usuario();
+    if (!u) return;
+    this.removendo.set(true);
+    this.verificacaoMsg.set(null);
+    this.service.removerVerificacao(u.id).subscribe({
+      next: () => {
+        this.removendo.set(false);
+        this.confirmandoRemocao.set(false);
+        this.comVerificacao.set(false);
+        this.verificacaoMsg.set({ ok: true, texto: `Verificação removida. ${u.nome} volta a entrar só com a senha.` });
+      },
+      error: (e) => {
+        this.removendo.set(false);
+        this.verificacaoMsg.set({ ok: false, texto: mensagemDeErro(e, 'Não foi possível remover a verificação.') });
       },
     });
   }
