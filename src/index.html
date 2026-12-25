@@ -6,11 +6,18 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
+  <script>
+    // Antes de a tela aparecer, para não piscar em claro (ver shared/tema.ts)
+    if (localStorage.getItem('stockonyou.tema') === 'escuro') {
+      document.documentElement.classList.add('escuro');
+      document.querySelector('meta[name="theme-color"]').content = '#162033';
+    }
+  </script>
   <link rel="icon" type="image/png" href="icones/icone-192.png">
   <link rel="apple-touch-icon" href="icones/icone-apple-180.png">
   <link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
-  <app-root><p style="margin-top:40vh;text-align:center;font-family:system-ui;color:#64748b">Entrando...</p></app-root>
+  <app-root><p style="margin-top:40vh;text-align:center;font-family:system-ui;color:#7c8ba1">Entrando...</p></app-root>
 </body>
 </html>

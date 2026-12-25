@@ -50,6 +50,11 @@ O script compila esta pasta e publica em `https://ENDERECO`. Quem estiver com o 
 |             | Verificação em duas etapas   | `/conta/verificacao`       |
 | Sem login   | Confirmar aviso pelo link do e-mail | `/confirmar-aviso`  |
 
+## Modo escuro
+
+O interruptor na barra superior guarda a escolha no aparelho (`shared/tema.ts`). As telas não têm classes próprias para o
+escuro: `styles.css` dá um segundo valor às cores do Tailwind em uso. A impressão é sempre clara.
+
 ## Login e permissões
 
 - **Login** (`core/auth/auth.service.ts`): Keycloak, com OAuth2 (Authorization Code com PKCE). O sistema não vê a senha, e o

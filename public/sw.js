@@ -3,7 +3,7 @@
  * Wi-Fi, computador desligado). O sistema não é guardado no aparelho: tela e dados vêm sempre do servidor.
  * Ao mudar o sem-conexao.html, mude também a versão.
  */
-const GUARDADO = 'sem-conexao-1';
+const GUARDADO = 'sem-conexao-2';
 const AVISO = '/sem-conexao.html';
 /** Fora do Wi-Fi, o endereço da rede local pode demorar minutos para falhar. */
 const ESPERA_MS = 10000;
