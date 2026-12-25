@@ -129,6 +129,11 @@ export class GarconsService {
     return this.http.get<ExtratoGarcom>(`${this.url}/${garcomId}/extrato`, { params: { mes } });
   }
 
+  /** Do garçom ligado a quem está logado. mes: AAAA-MM */
+  meuExtrato(mes: string): Observable<ExtratoGarcom> {
+    return this.http.get<ExtratoGarcom>(`${this.url}/meu-extrato`, { params: { mes } });
+  }
+
   /** Mais recentes primeiro, inclusive os cancelados. */
   descontos(garcomId: number, page: number): Observable<Pagina<Desconto>> {
     return this.http.get<Pagina<Desconto>>(`${this.url}/${garcomId}/descontos`, { params: { page, size: 10 } });

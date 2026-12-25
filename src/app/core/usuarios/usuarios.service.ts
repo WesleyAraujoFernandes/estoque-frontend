@@ -10,12 +10,14 @@ export interface UsuarioCriacao {
   email: string;
   senha: string;
   perfilId: number;
+  garcomId: number | null;
 }
 
 export interface UsuarioAtualizacao {
   nome: string;
   email: string;
   perfilId: number;
+  garcomId: number | null;
   ativo: boolean;
 }
 

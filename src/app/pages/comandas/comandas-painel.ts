@@ -44,6 +44,12 @@ export class ComandasPainel {
 
   private readonly auth = inject(AuthService);
   protected readonly podeAbrir = computed(() => this.auth.pode('COMANDAS_INCLUIR'));
+  /** Os demais abrem no próprio nome (o servidor garante). */
+  protected readonly escolheGarcom = computed(() => this.auth.pode('COMANDAS_FECHAR'));
+  private readonly meuGarcomId = computed(() => this.auth.usuario()?.garcom?.id ?? null);
+  protected readonly ehGarcom = computed(() => this.meuGarcomId() !== null);
+  /** O garçom começa vendo só as mesas dele. */
+  protected readonly soMinhas = signal(this.ehGarcom());
   /** Comanda com o registro de atendimento em andamento. */
   protected readonly registrando = signal<number | null>(null);
   protected readonly telaPequena = telaPequena;
@@ -60,6 +66,10 @@ export class ComandasPainel {
   /** Mensagem vinda da comanda depois de fechar ou cancelar (history.state). */
   protected readonly aviso = signal<string | null>(history.state?.mensagem ?? null);
 
+  protected readonly minhas = computed(() => this.abertas().filter((c) => c.garcomId === this.meuGarcomId()));
+  /** As da opção escolhida: minhas mesas ou todas. */
+  protected readonly visiveis = computed(() => (this.soMinhas() ? this.minhas() : this.abertas()));
+
   /** Número, mesa, cliente ou garçom: filtra o painel; Enter abre a comanda pelo número. */
   protected readonly busca = signal('');
   protected readonly buscaEhNumero = computed(() => /^\d{1,5}$/.test(this.busca().trim()));
@@ -68,9 +78,14 @@ export class ComandasPainel {
   protected readonly filtradas = computed(() => {
     const termo = normalizar(this.busca());
     // No celular, quem espera há mais tempo vem primeiro; no computador, a ordem do servidor.
-    const lista = telaPequena()
-      ? [...this.abertas()].sort((a, b) => Date.parse(a.ultimoAtendimentoEm) - Date.parse(b.ultimoAtendimentoEm))
-      : this.abertas();
+    let lista = telaPequena()
+      ? [...this.visiveis()].sort((a, b) => Date.parse(a.ultimoAtendimentoEm) - Date.parse(b.ultimoAtendimentoEm))
+      : this.visiveis();
+    // Quem fecha a conta vê primeiro as que pediram o fechamento, a mais antiga na frente
+    if (this.escolheGarcom()) {
+      const pedido = (c: ComandaResumo) => (c.fechamentoSolicitadoEm ? Date.parse(c.fechamentoSolicitadoEm) : Infinity);
+      lista = [...lista].sort((a, b) => (pedido(a) === pedido(b) ? 0 : pedido(a) - pedido(b)));
+    }
     if (!termo) return lista;
     return lista.filter(
       (c) =>
@@ -81,7 +96,7 @@ export class ComandasPainel {
     );
   });
 
-  protected readonly totalEmAberto = computed(() => this.abertas().reduce((s, c) => s + (c.subtotal ?? 0), 0));
+  protected readonly totalEmAberto = computed(() => this.visiveis().reduce((s, c) => s + (c.subtotal ?? 0), 0));
 
   // Abrir comanda
   protected readonly abrindo = signal(false);
@@ -153,7 +168,12 @@ export class ComandasPainel {
   protected mostrarAbrir(numero: number | null = null): void {
     this.erroAbrir.set(null);
     this.formAbrir.reset({ numero: numero ?? this.sugerirNumero(), mesa: '', cliente: '', garcomId: null });
-    this.carregarGarcons();
+    if (this.escolheGarcom()) {
+      this.formAbrir.controls.garcomId.enable();
+      this.carregarGarcons();
+    } else {
+      this.formAbrir.controls.garcomId.disable();
+    }
     this.abrindo.set(true);
     irParaTopo();
     setTimeout(() => this.campoMesa()?.nativeElement.focus({ preventScroll: telaPequena() }));
@@ -189,7 +209,7 @@ export class ComandasPainel {
         mesa: v.mesa.trim() || null,
         cliente: v.cliente.trim() || null,
         observacao: null,
-        garcomId: v.garcomId!,
+        garcomId: v.garcomId,
       })
       .subscribe({
         next: (c) => this.router.navigate(['/comandas', c.id]),

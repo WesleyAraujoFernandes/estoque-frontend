@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { Pagina } from '../models/comum.models';
@@ -94,6 +94,9 @@ export interface Comanda {
   abertaPor: string | null;
   /** Abertura, pedido ou visita registrada, o que for mais recente. */
   ultimoAtendimentoEm: string;
+  /** Quando e quem pediu o fechamento da conta. */
+  fechamentoSolicitadoEm: string | null;
+  fechamentoSolicitadoPor: string | null;
   /** Aberta cancelada: igual ao cancelamento. Fechada: momento do fechamento. */
   encerradaEm: string | null;
   encerradaPor: string | null;
@@ -114,6 +117,7 @@ export interface ComandaResumo {
   cliente: string | null;
   /** Nome do garçom. */
   garcom: string | null;
+  garcomId: number | null;
   status: StatusComanda;
   /** Só nas abertas. */
   quantidadeItens: number | null;
@@ -122,9 +126,21 @@ export interface ComandaResumo {
   abertaEm: string;
   /** Abertura, pedido ou visita registrada, o que for mais recente. */
   ultimoAtendimentoEm: string;
+  /** Quando pediram o fechamento da conta. */
+  fechamentoSolicitadoEm: string | null;
   encerradaEm: string | null;
   /** Foi fechada e depois cancelada (itens devolvidos ao estoque). */
   estornada: boolean;
+}
+
+/** Conta que o garçom pediu para fechar. */
+export interface SolicitacaoFechamento {
+  comandaId: number;
+  numero: number;
+  mesa: string | null;
+  cliente: string | null;
+  solicitadoEm: string;
+  solicitadoPor: string | null;
 }
 
 /** Minutos sem atendimento a partir dos quais a mesa fica amarela e vermelha no painel. */
@@ -149,7 +165,8 @@ export interface IdentificacaoComanda {
   mesa: string | null;
   cliente: string | null;
   observacao: string | null;
-  garcomId: number;
+  /** Ignorado para quem não pode fechar a conta: vale o garçom ligado ao login. */
+  garcomId: number | null;
 }
 
 export interface FechamentoComanda {
@@ -182,6 +199,32 @@ export interface FiltroEncerradas {
 export class ComandasService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/comandas`;
+
+  private readonly _solicitacoes = signal<SolicitacaoFechamento[]>([]);
+  /** Contas à espera do fechamento, a mais antiga primeiro. Mantida em dia por AvisosFechamento. */
+  readonly solicitacoes = this._solicitacoes.asReadonly();
+
+  /** Exige COMANDAS_FECHAR. Uma falha mantém a última lista; a próxima consulta acerta. */
+  atualizarSolicitacoes(): void {
+    this.http
+      .get<SolicitacaoFechamento[]>(`${this.url}/solicitacoes-fechamento`)
+      .subscribe({ next: (lista) => this._solicitacoes.set(lista), error: () => {} });
+  }
+
+  private tirarSolicitacao(id: number): void {
+    this._solicitacoes.update((lista) => lista.filter((s) => s.comandaId !== id));
+  }
+
+  /** O garçom pede a quem pode que feche a conta. */
+  solicitarFechamento(id: number): Observable<Comanda> {
+    return this.http.post<Comanda>(`${this.url}/${id}/solicitacao-fechamento`, null);
+  }
+
+  desfazerSolicitacao(id: number): Observable<Comanda> {
+    return this.http
+      .delete<Comanda>(`${this.url}/${id}/solicitacao-fechamento`)
+      .pipe(tap(() => this.tirarSolicitacao(id)));
+  }
 
   /** Garçons ativos, por nome. */
   garcons(): Observable<GarcomRef[]> {
@@ -239,12 +282,12 @@ export class ComandasService {
 
   /** 422 com a lista de produtos se faltar estoque. */
   fechar(id: number, dados: FechamentoComanda): Observable<Comanda> {
-    return this.http.post<Comanda>(`${this.url}/${id}/fechar`, dados);
+    return this.http.post<Comanda>(`${this.url}/${id}/fechar`, dados).pipe(tap(() => this.tirarSolicitacao(id)));
   }
 
   /** Aberta: descarta. Fechada (só ADMIN/GERENTE, senão 403): desfaz a venda e devolve os itens ao estoque. */
   cancelar(id: number, motivo: string): Observable<Comanda> {
-    return this.http.post<Comanda>(`${this.url}/${id}/cancelar`, { motivo });
+    return this.http.post<Comanda>(`${this.url}/${id}/cancelar`, { motivo }).pipe(tap(() => this.tirarSolicitacao(id)));
   }
 
   /** Venda de balcão: itens e pagamento de uma vez; já volta fechada e com o estoque baixado. */

@@ -3,10 +3,10 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
-import { ExtratoGarcom, GarconsService, ROTULO_TURNO } from '../../core/garcons/garcons.service';
+import { ExtratoGarcom, GarconsService, ROTULO_MOTIVO, ROTULO_TURNO } from '../../core/garcons/garcons.service';
 import { mensagemDeErro } from '../../core/http-erro';
 
-/** Acerto do mês de um garçom: salário fixo + comissões − descontos. */
+/** Acerto do mês de um garçom: salário fixo + comissões − descontos. Sem garcomId, o de quem está logado. */
 @Component({
   selector: 'app-garcom-extrato',
   imports: [CurrencyPipe, DatePipe, DecimalPipe, RouterLink],
@@ -15,9 +15,10 @@ import { mensagemDeErro } from '../../core/http-erro';
 export class GarcomExtrato {
   private readonly service = inject(GarconsService);
 
-  readonly garcomId = input.required<number>();
+  readonly garcomId = input<number>();
 
   protected readonly rotuloTurno = ROTULO_TURNO;
+  protected readonly rotuloMotivo = ROTULO_MOTIVO;
   private readonly mesAtual = formatDate(new Date(), 'yyyy-MM', 'pt-BR');
 
   /** AAAA-MM */
@@ -42,7 +43,8 @@ export class GarcomExtrato {
     this.busca?.unsubscribe();
     this.carregando.set(true);
     this.erro.set(null);
-    this.busca = this.service.extrato(this.garcomId(), this.mes()).subscribe({
+    const id = this.garcomId();
+    this.busca = (id ? this.service.extrato(id, this.mes()) : this.service.meuExtrato(this.mes())).subscribe({
       next: (e) => {
         this.extrato.set(e);
         this.carregando.set(false);

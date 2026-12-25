@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 
 import { AuthService } from './core/auth/auth.service';
-import { adminGuard, authGuard, podeGuard } from './core/auth/auth.guards';
+import { adminGuard, authGuard, garcomGuard, podeGuard } from './core/auth/auth.guards';
 import { Modulo } from './core/models/auth.models';
 
 const RELATORIOS: { aba: string; titulo: string; modulo: Modulo }[] = [
@@ -85,9 +85,15 @@ export const routes: Routes = [
       },
       {
         path: 'balcao',
-        canActivate: [podeGuard('COMANDAS_INCLUIR')],
+        canActivate: [podeGuard('COMANDAS_FECHAR')],
         title: 'Venda de balcão · StockOnYou',
         loadComponent: () => import('./pages/balcao/balcao').then((m) => m.Balcao),
+      },
+      {
+        path: 'meu-extrato',
+        canActivate: [garcomGuard],
+        title: 'Meu extrato · StockOnYou',
+        loadComponent: () => import('./pages/garcons/meu-extrato').then((m) => m.MeuExtrato),
       },
       {
         path: 'comandas',

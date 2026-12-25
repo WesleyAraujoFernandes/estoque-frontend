@@ -16,6 +16,9 @@ export const podeGuard =
 /** Usuários e perfis: só o administrador. */
 export const adminGuard: CanActivateFn = () => inject(AuthService).admin() || semAcesso();
 
+/** Só para quem entrou com o login de um garçom. */
+export const garcomGuard: CanActivateFn = () => !!inject(AuthService).usuario()?.garcom || semAcesso();
+
 /** Volta ao início, que explica o motivo. */
 function semAcesso(): RedirectCommand {
   return new RedirectCommand(inject(Router).createUrlTree(['/inicio']), { state: { semAcesso: true } });

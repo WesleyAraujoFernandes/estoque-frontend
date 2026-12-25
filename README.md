@@ -43,6 +43,7 @@ O script compila esta pasta e publica em `https://ENDERECO`. Quem estiver com o 
 |             | Tipos de produto             | `/cadastros/tipos-produto` |
 |             | Fornecedores                 | `/cadastros/fornecedores`  |
 |             | Garçons, descontos e extrato | `/cadastros/garcons`       |
+|             | Meu extrato (login do garçom) | `/meu-extrato`            |
 |             | Usuários (só administrador)  | `/cadastros/usuarios`      |
 |             | Perfis de acesso (só administrador) | `/cadastros/perfis` |
 | Relatórios  | Vendas, mais vendidos, posição do estoque, compras, cancelamentos e ajustes | `/relatorios/...` |
