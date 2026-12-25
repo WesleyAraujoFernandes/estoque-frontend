@@ -1,18 +1,21 @@
 import { signal } from '@angular/core';
 
-/** Escolha guardada neste aparelho; sem ela, claro. O index.html a aplica antes de a tela aparecer. */
+/**
+ * A escolha é do usuário e fica no servidor (AuthService). Aqui fica uma cópia do último modo usado neste
+ * aparelho, que o index.html aplica antes do login; sem ela, escuro.
+ */
 const CHAVE = 'stockonyou.tema';
 const raiz = document.documentElement;
 const escuro = signal(raiz.classList.contains('escuro'));
 
 export const modoEscuro = escuro.asReadonly();
 
-export function alternarTema(): void {
-  aplicar(!escuro());
-  localStorage.setItem(CHAVE, escuro() ? 'escuro' : 'claro');
+export function aplicarModo(valor: boolean): void {
+  mostrar(valor);
+  localStorage.setItem(CHAVE, valor ? 'escuro' : 'claro');
 }
 
-function aplicar(valor: boolean): void {
+function mostrar(valor: boolean): void {
   escuro.set(valor);
   raiz.classList.toggle('escuro', valor);
   // Barra do navegador e do aplicativo instalado
@@ -21,5 +24,5 @@ function aplicar(valor: boolean): void {
 
 // Trocado em outra aba
 addEventListener('storage', (e) => {
-  if (e.key === CHAVE) aplicar(e.newValue === 'escuro');
+  if (e.key === CHAVE) mostrar(e.newValue !== 'claro');
 });

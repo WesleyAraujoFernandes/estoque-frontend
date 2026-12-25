@@ -10,7 +10,7 @@ import { AlertasLogin } from './alertas-login';
 import { MENU } from './menu';
 import { instalarAplicativo, pedidoDeInstalacao, versaoNova } from '../shared/aplicativo';
 import { mostrarErroDoFormulario } from '../shared/tela';
-import { alternarTema, modoEscuro } from '../shared/tema';
+import { modoEscuro } from '../shared/tema';
 import { Pode } from '../core/auth/pode.directive';
 
 const SOL =
@@ -86,7 +86,6 @@ export class Shell {
   protected readonly podeInstalar = computed(() => pedidoDeInstalacao() !== null);
   protected readonly versaoNova = versaoNova;
   protected readonly modoEscuro = modoEscuro;
-  protected readonly alternarTema = alternarTema;
   protected readonly SOL = SOL;
   protected readonly LUA = LUA;
 
@@ -94,6 +93,10 @@ export class Shell {
 
   /** Atalhos da barra de baixo (celular e tablet em pé). */
   protected readonly atalhos = computed(() => this.secoes().flatMap((s) => s.itens.filter((i) => i.barra)));
+
+  protected alternarModo(): void {
+    this.auth.alternarModo();
+  }
 
   constructor() {
     this.alerta.iniciar();

@@ -84,7 +84,7 @@
         aria-label="Modo escuro"
         [attr.aria-checked]="modoEscuro()"
         [title]="modoEscuro() ? 'Mudar para o modo claro' : 'Mudar para o modo escuro'"
-        (click)="alternarTema()"
+        (click)="alternarModo()"
         class="grid h-11 w-14 place-items-center rounded-md hover:bg-slate-50"
       >
         <span class="flex h-6 w-11 items-center rounded-full p-0.5" [class]="modoEscuro() ? 'bg-emerald-600' : 'bg-slate-300'">

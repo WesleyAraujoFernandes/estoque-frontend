@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="escuro">
 <head>
   <meta charset="utf-8">
   <title>StockOnYou</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#162033">
   <script>
-    // Antes de a tela aparecer, para não piscar em claro (ver shared/tema.ts)
-    if (localStorage.getItem('stockonyou.tema') === 'escuro') {
-      document.documentElement.classList.add('escuro');
-      document.querySelector('meta[name="theme-color"]').content = '#162033';
+    // Antes de a tela aparecer, para não piscar na cor errada (ver shared/tema.ts)
+    if (localStorage.getItem('stockonyou.tema') === 'claro') {
+      document.documentElement.classList.remove('escuro');
+      document.querySelector('meta[name="theme-color"]').content = '#ffffff';
     }
   </script>
   <link rel="icon" type="image/png" href="icones/icone-192.png">
